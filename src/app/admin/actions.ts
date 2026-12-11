@@ -1,0 +1,117 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { BUCKET } from "@/lib/pecas";
+import { createClient, getAdmin } from "@/lib/supabase/server";
+
+export type Estado = { erro?: string };
+
+export async function entrar(_: Estado, formData: FormData): Promise<Estado> {
+  const email = String(formData.get("email") ?? "").trim();
+  const senha = String(formData.get("senha") ?? "");
+  if (!email || !senha) return { erro: "Preencha e-mail e senha." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+  if (error) return { erro: "E-mail ou senha incorretos." };
+
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (!isAdmin) {
+    await supabase.auth.signOut();
+    return { erro: "Esta conta não tem acesso ao admin." };
+  }
+  redirect("/admin");
+}
+
+export async function sair() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/admin/login");
+}
+
+function textoOuNull(v: FormDataEntryValue | null) {
+  const s = String(v ?? "").trim();
+  return s ? s : null;
+}
+
+function caminhosFotos(valor: FormDataEntryValue | null): string[] {
+  try {
+    const lista = JSON.parse(String(valor ?? "[]"));
+    if (!Array.isArray(lista)) return [];
+    return lista.filter((c): c is string => typeof c === "string" && /^fotos\/[\w-]+\.jpg$/.test(c)).slice(0, 10);
+  } catch {
+    return [];
+  }
+}
+
+function todasVersoes(caminhos: string[]) {
+  return caminhos.flatMap((c) => [c, c.replace(/^fotos\//, "thumbs/")]);
+}
+
+export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado> {
+  if (!(await getAdmin())) return { erro: "Sessão expirada. Entre de novo." };
+
+  const id = textoOuNull(formData.get("id"));
+  const nome = textoOuNull(formData.get("nome"));
+  const codigo = textoOuNull(formData.get("codigo"));
+  if (!nome || !codigo) return { erro: "Nome e código são obrigatórios." };
+
+  const precoTexto = String(formData.get("preco") ?? "").trim().replace(/\./g, "").replace(",", ".");
+  const preco = precoTexto ? Number(precoTexto) : null;
+  if (preco != null && (!Number.isFinite(preco) || preco < 0)) return { erro: "Preço inválido." };
+
+  const estoque = Number(String(formData.get("estoque") ?? "0").trim() || 0);
+  if (!Number.isInteger(estoque) || estoque < 0) return { erro: "Estoque precisa ser um número inteiro, 0 ou mais." };
+
+  const fotos = caminhosFotos(formData.get("fotos"));
+  const dados = {
+    nome,
+    codigo,
+    marca: textoOuNull(formData.get("marca")),
+    aplicacao: textoOuNull(formData.get("aplicacao")),
+    preco,
+    estoque,
+    fotos,
+    ativo: formData.get("ativo") === "on",
+  };
+
+  const supabase = await createClient();
+  let fotosRemovidas: string[] = [];
+
+  if (id) {
+    const { data: antiga } = await supabase.from("pecas").select("fotos").eq("id", id).maybeSingle();
+    fotosRemovidas = (antiga?.fotos ?? []).filter((f: string) => !fotos.includes(f));
+    const { error } = await supabase.from("pecas").update(dados).eq("id", id);
+    if (error) return { erro: error.code === "23505" ? "Já existe uma peça com esse código." : "Não foi possível salvar." };
+  } else {
+    const { error } = await supabase.from("pecas").insert(dados);
+    if (error) return { erro: error.code === "23505" ? "Já existe uma peça com esse código." : "Não foi possível salvar." };
+  }
+
+  if (fotosRemovidas.length) await supabase.storage.from(BUCKET).remove(todasVersoes(fotosRemovidas));
+
+  revalidatePath("/", "layout");
+  redirect("/admin?salvo=1");
+}
+
+export async function excluirPeca(formData: FormData) {
+  if (!(await getAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const supabase = await createClient();
+  const { data: peca } = await supabase.from("pecas").select("fotos").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("pecas").delete().eq("id", id);
+  if (!error && peca?.fotos?.length) await supabase.storage.from(BUCKET).remove(todasVersoes(peca.fotos));
+  revalidatePath("/", "layout");
+  redirect("/admin");
+}
+
+export async function ajustarEstoque(formData: FormData) {
+  if (!(await getAdmin())) redirect("/admin/login");
+  const id = String(formData.get("id") ?? "");
+  const estoque = Number(formData.get("estoque"));
+  if (!id || !Number.isInteger(estoque) || estoque < 0) return;
+  const supabase = await createClient();
+  await supabase.from("pecas").update({ estoque }).eq("id", id);
+  revalidatePath("/", "layout");
+}

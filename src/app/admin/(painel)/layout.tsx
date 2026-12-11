@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getAdmin } from "@/lib/supabase/server";
+import { sair } from "../actions";
+
+export default async function PainelLayout({ children }: { children: React.ReactNode }) {
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
+        <nav className="flex gap-4 text-sm font-medium">
+          <Link href="/admin" className="hover:underline">
+            Peças
+          </Link>
+          <Link href="/admin/pecas/nova" className="hover:underline">
+            + Nova peça
+          </Link>
+        </nav>
+        <form action={sair} className="flex items-center gap-3 text-sm text-zinc-600">
+          <span>{admin.email}</span>
+          <button className="rounded-md border border-zinc-300 px-3 py-1 hover:bg-zinc-100">Sair</button>
+        </form>
+      </div>
+      {children}
+    </div>
+  );
+}
