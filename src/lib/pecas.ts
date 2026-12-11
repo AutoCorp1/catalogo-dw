@@ -121,7 +121,7 @@ export function urlBase(h: Headers) {
 }
 
 export function mensagemPeca(p: Pick<Peca, "nome" | "codigo">, url: string) {
-  return `Olá! Tenho interesse na peça ${p.nome} (cód. ${p.codigo}). ${url}`;
+  return `Olá! Tenho interesse / uma dúvida sobre a peça ${p.nome} (cód. ${p.codigo}). ${url}`;
 }
 
 export function textoEstoque(estoque: number) {
