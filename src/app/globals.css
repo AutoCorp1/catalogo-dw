@@ -1,9 +1,20 @@
 @import "tailwindcss";
 
+/* Cores do site: cinza suave no lugar do branco, para não cansar a vista. */
 @theme inline {
   --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --color-fundo: #dcdfe3; /* fundo da página */
+  --color-cartao: #eceef1; /* cartões, caixas e tabelas */
+  --color-campo: #f4f5f7; /* campos de digitar */
+  --color-vazio: #d3d7dc; /* área sem foto, cabeçalho de tabela */
 }
 
 body {
   font-family: var(--font-sans);
+}
+
+input:not([type="checkbox"]):not([type="file"]),
+select,
+textarea {
+  background-color: var(--color-campo);
 }

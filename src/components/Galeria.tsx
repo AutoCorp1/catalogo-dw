@@ -8,7 +8,7 @@ export default function Galeria({ fotos, alt }: { fotos: string[]; alt: string }
 
   if (fotos.length === 0) {
     return (
-      <div className="aspect-square rounded-xl bg-zinc-100 border border-zinc-200 grid place-items-center text-zinc-400">
+      <div className="aspect-square rounded-xl bg-vazio border border-zinc-300 grid place-items-center text-zinc-400">
         Sem foto
       </div>
     );
@@ -16,7 +16,7 @@ export default function Galeria({ fotos, alt }: { fotos: string[]; alt: string }
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-white border border-zinc-200">
+      <div className="relative aspect-square rounded-xl overflow-hidden bg-cartao border border-zinc-300">
         <Image src={fotos[atual]} alt={alt} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" priority />
       </div>
       {fotos.length > 1 && (

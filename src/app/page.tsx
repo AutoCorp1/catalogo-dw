@@ -51,7 +51,7 @@ export default async function Home(props: PageProps<"/">) {
 
   return (
     <div className="space-y-6">
-      <form method="get" className="bg-white rounded-xl border border-zinc-200 p-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+      <form method="get" className="bg-cartao rounded-xl border border-zinc-300 p-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Buscar</span>
           <input
@@ -95,9 +95,9 @@ export default async function Home(props: PageProps<"/">) {
 
       <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {(pecas ?? []).map((p) => (
-          <li key={p.id} className="flex flex-col bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
+          <li key={p.id} className="flex flex-col bg-cartao rounded-xl border border-zinc-300 overflow-hidden hover:shadow-md transition-shadow">
             <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
-              <div className="relative aspect-square bg-zinc-100">
+              <div className="relative aspect-square bg-vazio">
                 {p.fotos[0] ? (
                   <Image
                     src={fotoUrl(p.fotos[0], true)}
@@ -130,10 +130,13 @@ export default async function Home(props: PageProps<"/">) {
                 href={linkWhatsApp(mensagemPeca(p, `${base}/peca/${encodeURIComponent(p.codigo)}`))}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-md bg-[#1fa855] hover:bg-[#178a45] text-white text-sm font-medium py-2"
+                className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-md bg-[#1fa855] hover:bg-[#178a45] text-white text-sm font-medium px-2 py-2 text-center leading-tight"
               >
                 <IconeWhatsApp className="h-4 w-4" />
-                Tenho interesse
+                <span className="text-xs sm:text-sm">
+                  Tenho interesse /<br />
+                  Tirar dúvidas
+                </span>
               </a>
             )}
           </li>
@@ -147,7 +150,7 @@ export default async function Home(props: PageProps<"/">) {
       {paginas > 1 && (
         <nav className="flex items-center justify-center gap-3 text-sm">
           {pagina > 1 && (
-            <Link href={linkPagina(pagina - 1)} className="rounded-md border px-3 py-1.5 bg-white">
+            <Link href={linkPagina(pagina - 1)} className="rounded-md border px-3 py-1.5 bg-cartao">
               ← Anterior
             </Link>
           )}
@@ -155,7 +158,7 @@ export default async function Home(props: PageProps<"/">) {
             Página {pagina} de {paginas}
           </span>
           {pagina < paginas && (
-            <Link href={linkPagina(pagina + 1)} className="rounded-md border px-3 py-1.5 bg-white">
+            <Link href={linkPagina(pagina + 1)} className="rounded-md border px-3 py-1.5 bg-cartao">
               Próxima →
             </Link>
           )}

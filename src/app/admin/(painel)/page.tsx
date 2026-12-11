@@ -34,9 +34,9 @@ export default async function Admin(props: PageProps<"/admin">) {
       {error && <p className="text-red-700 text-sm">Erro ao carregar as peças.</p>}
       <p className="text-sm text-zinc-600">{pecas.length} peças</p>
 
-      <div className="overflow-x-auto bg-white rounded-xl border border-zinc-200">
+      <div className="overflow-x-auto bg-cartao rounded-xl border border-zinc-300">
         <table className="w-full text-sm">
-          <thead className="bg-zinc-100 text-left text-zinc-600">
+          <thead className="bg-vazio text-left text-zinc-600">
             <tr>
               <th className="p-2 w-14"></th>
               <th className="p-2">Peça</th>
@@ -46,11 +46,11 @@ export default async function Admin(props: PageProps<"/admin">) {
               <th className="p-2"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100">
+          <tbody className="divide-y divide-zinc-300">
             {pecas.map((p) => (
               <tr key={p.id} className={p.ativo ? "" : "opacity-50"}>
                 <td className="p-2">
-                  <div className="relative h-12 w-12 rounded bg-zinc-100 overflow-hidden">
+                  <div className="relative h-12 w-12 rounded bg-vazio overflow-hidden">
                     {p.fotos[0] && <Image src={fotoUrl(p.fotos[0], true)} alt="" fill sizes="48px" className="object-cover" />}
                   </div>
                 </td>
@@ -77,7 +77,7 @@ export default async function Admin(props: PageProps<"/admin">) {
                       aria-label={`Estoque de ${p.nome}`}
                       className="w-16 rounded border border-zinc-300 px-2 py-1"
                     />
-                    <button className="rounded border border-zinc-300 px-2 hover:bg-zinc-100" title="Salvar estoque">
+                    <button className="rounded border border-zinc-300 px-2 hover:bg-vazio" title="Salvar estoque">
                       OK
                     </button>
                   </form>

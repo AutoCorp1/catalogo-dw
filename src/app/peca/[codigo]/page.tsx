@@ -13,7 +13,6 @@ import {
   fotoUrl,
   linkWhatsApp,
   mensagemPeca,
-  nomeContato,
   temWhatsApp,
   textoEstoque,
   urlBase,
@@ -67,7 +66,7 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
             <p className="text-zinc-700 leading-relaxed whitespace-pre-line">{peca.descricao}</p>
           )}
 
-          <dl className="bg-white rounded-xl border border-zinc-200 divide-y divide-zinc-100 text-sm">
+          <dl className="bg-cartao rounded-xl border border-zinc-300 divide-y divide-zinc-300 text-sm">
             {peca.marca && (
               <div className="flex justify-between gap-4 px-4 py-3">
                 <dt className="text-zinc-500">Marca</dt>
@@ -98,7 +97,7 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
             className="flex items-center justify-center gap-2 rounded-xl bg-[#1fa855] hover:bg-[#178a45] text-white font-semibold py-3.5 text-lg"
           >
             <IconeWhatsApp className="h-6 w-6" />
-            {nomeContato() ? `Chamar ${nomeContato()} no WhatsApp` : "Chamar no WhatsApp"}
+            Tenho interesse / Tirar dúvidas
           </a>
           )}
         </div>

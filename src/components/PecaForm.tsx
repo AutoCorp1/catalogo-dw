@@ -71,7 +71,7 @@ export default function PecaForm({ peca }: { peca?: Peca }) {
 
   return (
     <div className="space-y-6">
-      <form action={acao} className="bg-white rounded-xl border border-zinc-200 p-5 grid gap-4 sm:grid-cols-2">
+      <form action={acao} className="bg-cartao rounded-xl border border-zinc-300 p-5 grid gap-4 sm:grid-cols-2">
         {peca && <input type="hidden" name="id" value={peca.id} />}
         <input type="hidden" name="fotos" value={JSON.stringify(fotos)} />
 
@@ -128,7 +128,7 @@ export default function PecaForm({ peca }: { peca?: Peca }) {
           <div className="flex flex-wrap gap-3">
             {fotos.map((f, i) => (
               <div key={f} className="w-28 space-y-1">
-                <div className="relative h-28 w-28 rounded-md overflow-hidden bg-zinc-100 border">
+                <div className="relative h-28 w-28 rounded-md overflow-hidden bg-vazio border">
                   <Image src={fotoUrl(f, true)} alt="" fill sizes="112px" className="object-cover" />
                 </div>
                 <div className="flex justify-between text-xs">
@@ -145,7 +145,7 @@ export default function PecaForm({ peca }: { peca?: Peca }) {
               </div>
             ))}
             {fotos.length < MAX_FOTOS && (
-              <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-zinc-50">
+              <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-vazio">
                 {enviando > 0 ? `Enviando ${enviando}...` : "+ Adicionar fotos"}
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
               </label>
