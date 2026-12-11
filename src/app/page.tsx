@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAdmin } from "@/lib/supabase/server";
 import {
   POR_PAGINA,
   consultaPecas,
@@ -31,6 +31,7 @@ export default async function Home(props: PageProps<"/">) {
   ]);
 
   const whats = temWhatsApp();
+  const admin = await getAdmin();
   const base = urlBase(await headers());
   const total = count ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
@@ -156,6 +157,14 @@ export default async function Home(props: PageProps<"/">) {
                   Tirar dúvidas
                 </span>
               </a>
+            )}
+            {admin && (
+              <Link
+                href={`/admin/pecas/${p.id}`}
+                className="mx-3 mb-3 -mt-1 rounded-md border border-zinc-400 py-1.5 text-center text-xs font-medium text-zinc-700 hover:bg-vazio"
+              >
+                ✎ Editar
+              </Link>
             )}
           </li>
         ))}

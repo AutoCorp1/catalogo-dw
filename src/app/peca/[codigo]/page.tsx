@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import Galeria from "@/components/Galeria";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAdmin } from "@/lib/supabase/server";
 import {
   COLUNAS,
   type Peca,
@@ -47,12 +47,23 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
 
   const url = `${urlBase(await headers())}/peca/${encodeURIComponent(peca.codigo)}`;
   const preco = formataPreco(peca.preco);
+  const admin = await getAdmin();
 
   return (
     <div className="space-y-4">
-      <Link href="/" className="text-sm text-zinc-600 hover:text-zinc-900">
-        ← Voltar ao catálogo
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="text-sm text-zinc-600 hover:text-zinc-900">
+          ← Voltar ao catálogo
+        </Link>
+        {admin && (
+          <Link
+            href={`/admin/pecas/${peca.id}`}
+            className="inline-flex items-center gap-1 rounded-md bg-zinc-900 text-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-700"
+          >
+            ✎ Editar peça
+          </Link>
+        )}
+      </div>
       <div className="grid gap-6 md:grid-cols-2">
         <Galeria fotos={peca.fotos.map((f) => fotoUrl(f))} alt={peca.nome} />
 

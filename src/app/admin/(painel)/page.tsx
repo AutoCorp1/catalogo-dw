@@ -43,7 +43,7 @@ export default async function Admin(props: PageProps<"/admin">) {
               <th className="p-2">Marca / aplicação</th>
               <th className="p-2 text-right">Preço</th>
               <th className="p-2">Estoque</th>
-              <th className="p-2"></th>
+              <th className="p-2 sticky right-0 bg-vazio"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-300">
@@ -55,7 +55,9 @@ export default async function Admin(props: PageProps<"/admin">) {
                   </div>
                 </td>
                 <td className="p-2">
-                  <div className="font-medium">{p.nome}</div>
+                  <Link href={`/admin/pecas/${p.id}`} className="font-medium hover:underline">
+                    {p.nome}
+                  </Link>
                   <div className="text-xs text-zinc-500">
                     {p.codigo}
                     {!p.ativo && " · oculta"}
@@ -82,9 +84,12 @@ export default async function Admin(props: PageProps<"/admin">) {
                     </button>
                   </form>
                 </td>
-                <td className="p-2 text-right">
-                  <Link href={`/admin/pecas/${p.id}`} className="text-zinc-900 underline">
-                    Editar
+                <td className="p-2 text-right sticky right-0 bg-cartao">
+                  <Link
+                    href={`/admin/pecas/${p.id}`}
+                    className="inline-flex items-center gap-1 rounded-md bg-zinc-900 text-white px-3 py-1.5 text-xs font-medium hover:bg-zinc-700 whitespace-nowrap"
+                  >
+                    ✎ Editar
                   </Link>
                 </td>
               </tr>
