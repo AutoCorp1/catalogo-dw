@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { BUCKET, listarValores, normaliza } from "@/lib/pecas";
+import { type Aplicacao, BUCKET, MAX_APLICACOES, anoValido, listarValores, listarVeiculos, normaliza } from "@/lib/pecas";
 import { createClient, getAdmin } from "@/lib/supabase/server";
 
 export type Estado = { erro?: string };
@@ -45,18 +45,47 @@ function caminhosFotos(valor: FormDataEntryValue | null): string[] {
   }
 }
 
-/**
- * Se já existe a mesma categoria/marca escrita de outro jeito ("motor" x "Motor"),
- * usa a grafia que já está no banco, para o filtro não ficar com opções repetidas.
- */
-async function grafiaExistente(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  coluna: "marca" | "categoria",
-  valor: string | null,
-) {
+type Cliente = Awaited<ReturnType<typeof createClient>>;
+
+/** Usa a grafia que já existe ("motor" x "Motor"), para o filtro não ficar com opções repetidas. */
+function mesmaGrafia(existentes: string[], valor: string | null) {
   if (!valor) return null;
-  const existentes = await listarValores(supabase, coluna, { incluirOcultas: true });
   return existentes.find((e) => normaliza(e) === normaliza(valor)) ?? valor;
+}
+
+async function grafiaExistente(supabase: Cliente, coluna: "fabricante" | "categoria", valor: string | null) {
+  if (!valor) return null;
+  return mesmaGrafia(await listarValores(supabase, coluna, { incluirOcultas: true }), valor);
+}
+
+/** Lê e valida as aplicações enviadas pelo formulário (JSON). */
+function lerAplicacoes(valor: FormDataEntryValue | null): { lista: Aplicacao[] } | { erro: string } {
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(String(valor ?? "[]"));
+  } catch {
+    return { erro: "Aplicações inválidas." };
+  }
+  if (!Array.isArray(bruto)) return { erro: "Aplicações inválidas." };
+
+  const lista: Aplicacao[] = [];
+  for (const [i, item] of bruto.slice(0, MAX_APLICACOES).entries()) {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const montadora = String(r.montadora ?? "").trim().slice(0, 60);
+    const modelo = String(r.modelo ?? "").trim().slice(0, 80);
+    const motor = String(r.motor ?? "").trim().slice(0, 60) || null;
+    const deTxt = String(r.ano_de ?? "").trim();
+    const ateTxt = String(r.ano_ate ?? "").trim();
+    if (!montadora && !modelo && !motor && !deTxt && !ateTxt) continue; // linha vazia
+    const n = i + 1;
+    if (!montadora || !modelo) return { erro: `Aplicação ${n}: preencha montadora e modelo.` };
+    const ano_de = deTxt ? anoValido(deTxt) : null;
+    const ano_ate = ateTxt ? anoValido(ateTxt) : null;
+    if ((deTxt && !ano_de) || (ateTxt && !ano_ate)) return { erro: `Aplicação ${n}: ano inválido (use 4 dígitos, ex.: 2016).` };
+    if (ano_de && ano_ate && ano_de > ano_ate) return { erro: `Aplicação ${n}: o "ano de" é maior que o "ano até".` };
+    lista.push({ montadora, modelo, motor, ano_de, ano_ate });
+  }
+  return { lista };
 }
 
 function todasVersoes(caminhos: string[]) {
@@ -78,14 +107,16 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
   const estoque = Number(String(formData.get("estoque") ?? "0").trim() || 0);
   if (!Number.isInteger(estoque) || estoque < 0) return { erro: "Estoque precisa ser um número inteiro, 0 ou mais." };
 
+  const aplic = lerAplicacoes(formData.get("aplicacoes"));
+  if ("erro" in aplic) return { erro: aplic.erro };
+
   const fotos = caminhosFotos(formData.get("fotos"));
   const supabase = await createClient();
   const dados = {
     nome,
     codigo,
     categoria: await grafiaExistente(supabase, "categoria", textoOuNull(formData.get("categoria"))),
-    marca: await grafiaExistente(supabase, "marca", textoOuNull(formData.get("marca"))),
-    aplicacao: textoOuNull(formData.get("aplicacao")),
+    fabricante: await grafiaExistente(supabase, "fabricante", textoOuNull(formData.get("fabricante"))),
     descricao: textoOuNull(formData.get("descricao"))?.slice(0, 2000) ?? null,
     preco,
     estoque,
@@ -94,6 +125,7 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
   };
 
   let fotosRemovidas: string[] = [];
+  let pecaId = id;
 
   if (id) {
     const { data: antiga } = await supabase.from("pecas").select("fotos").eq("id", id).maybeSingle();
@@ -101,8 +133,28 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
     const { error } = await supabase.from("pecas").update(dados).eq("id", id);
     if (error) return { erro: error.code === "23505" ? "Já existe uma peça com esse código." : "Não foi possível salvar." };
   } else {
-    const { error } = await supabase.from("pecas").insert(dados);
+    const { data, error } = await supabase.from("pecas").insert(dados).select("id").single();
     if (error) return { erro: error.code === "23505" ? "Já existe uma peça com esse código." : "Não foi possível salvar." };
+    pecaId = data.id;
+  }
+
+  // Aplicações: troca a lista inteira pela que veio do formulário.
+  const veiculos = await listarVeiculos(supabase, { incluirOcultas: true });
+  const todosModelos = Object.values(veiculos.modelosPorMontadora).flat();
+  const linhas = aplic.lista.map((a, ordem) => ({
+    peca_id: pecaId,
+    montadora: mesmaGrafia(veiculos.montadoras, a.montadora)!,
+    modelo: mesmaGrafia(todosModelos, a.modelo)!,
+    motor: mesmaGrafia(veiculos.motores, a.motor),
+    ano_de: a.ano_de,
+    ano_ate: a.ano_ate,
+    ordem,
+  }));
+  const { error: erroApagar } = await supabase.from("aplicacoes").delete().eq("peca_id", pecaId!);
+  const { error: erroInserir } = linhas.length ? await supabase.from("aplicacoes").insert(linhas) : { error: null };
+  if (erroApagar || erroInserir) {
+    revalidatePath("/", "layout");
+    return { erro: "A peça foi salva, mas as aplicações não. Confira e salve de novo." };
   }
 
   if (fotosRemovidas.length) await supabase.storage.from(BUCKET).remove(todasVersoes(fotosRemovidas));
@@ -110,6 +162,7 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
   revalidatePath("/", "layout");
   redirect("/admin?salvo=1");
 }
+
 
 export async function excluirPeca(formData: FormData) {
   if (!(await getAdmin())) redirect("/admin/login");

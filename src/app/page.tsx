@@ -1,17 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
+import FiltroVeiculo from "@/components/FiltroVeiculo";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
 import { createClient, getAdmin } from "@/lib/supabase/server";
 import {
   POR_PAGINA,
+  type Peca,
+  arrumaPeca,
   consultaPecas,
   formataPreco,
   fotoUrl,
   lerFiltros,
   linkWhatsApp,
   listarValores,
+  listarVeiculos,
   mensagemPeca,
+  paramsFiltros,
+  resumoAplicacoes,
   temWhatsApp,
   textoEstoque,
   urlBase,
@@ -24,11 +30,13 @@ export default async function Home(props: PageProps<"/">) {
   const inicio = (pagina - 1) * POR_PAGINA;
 
   const supabase = await createClient();
-  const [{ data: pecas, count, error }, categorias, marcas] = await Promise.all([
+  const [{ data, count, error }, categorias, fabricantes, veiculos] = await Promise.all([
     consultaPecas(supabase, filtros, { contar: true }).range(inicio, inicio + POR_PAGINA - 1),
     listarValores(supabase, "categoria"),
-    listarValores(supabase, "marca"),
+    listarValores(supabase, "fabricante"),
+    listarVeiculos(supabase),
   ]);
+  const pecas = ((data ?? []) as unknown as Peca[]).map(arrumaPeca);
 
   const whats = temWhatsApp();
   const admin = await getAdmin();
@@ -36,40 +44,32 @@ export default async function Home(props: PageProps<"/">) {
   const total = count ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
-  const paramsFiltros = () => {
-    const params = new URLSearchParams();
-    if (filtros.q) params.set("q", filtros.q);
-    if (filtros.categoria) params.set("categoria", filtros.categoria);
-    if (filtros.marca) params.set("marca", filtros.marca);
-    if (filtros.disponivel) params.set("disponivel", "1");
-    return params;
-  };
-
   const linkPagina = (p: number) => {
-    const params = paramsFiltros();
+    const params = paramsFiltros(filtros);
     if (p > 1) params.set("p", String(p));
     const s = params.toString();
     return s ? `/?${s}` : "/";
   };
 
-  const pdfParams = paramsFiltros();
+  const pdfParams = paramsFiltros(filtros);
+  const select = "rounded-md border border-zinc-300 px-3 py-2 w-full min-w-0";
 
   return (
     <div className="space-y-6">
-      <form method="get" className="bg-cartao rounded-xl border border-zinc-300 p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto] lg:items-end">
-        <label className="grid gap-1 text-sm sm:col-span-2 lg:col-span-1">
+      <form method="get" className="bg-cartao rounded-xl border border-zinc-300 p-4 grid gap-3 grid-cols-2 lg:grid-cols-4 lg:items-end">
+        <label className="grid gap-1 text-sm col-span-2">
           <span className="font-medium">Buscar</span>
           <input
             type="search"
             name="q"
             defaultValue={filtros.q}
-            placeholder="Peça, código ou modelo (ex.: porta azera)"
+            placeholder="Peça, código, modelo ou ano (ex.: cabeçote onix 2016)"
             className="rounded-md border border-zinc-300 px-3 py-2"
           />
         </label>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Categoria</span>
-          <select name="categoria" defaultValue={filtros.categoria ?? ""} className="rounded-md border border-zinc-300 px-3 py-2">
+          <select name="categoria" defaultValue={filtros.categoria ?? ""} className={select}>
             <option value="">Todas</option>
             {categorias.map((c) => (
               <option key={c} value={c}>
@@ -79,23 +79,39 @@ export default async function Home(props: PageProps<"/">) {
           </select>
         </label>
         <label className="grid gap-1 text-sm">
-          <span className="font-medium">Marca</span>
-          <select name="marca" defaultValue={filtros.marca ?? ""} className="rounded-md border border-zinc-300 px-3 py-2">
-            <option value="">Todas</option>
-            {marcas.map((m) => (
+          <span className="font-medium">Fabricante</span>
+          <select name="fabricante" defaultValue={filtros.fabricante ?? ""} className={select}>
+            <option value="">Todos</option>
+            {fabricantes.map((m) => (
               <option key={m} value={m}>
                 {m}
               </option>
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm py-2">
-          <input type="checkbox" name="disponivel" value="1" defaultChecked={filtros.disponivel} />
-          Só com estoque
-        </label>
-        <button className="rounded-md bg-zinc-900 text-white px-4 py-2 text-sm font-medium hover:bg-zinc-700">
-          Filtrar
-        </button>
+        <FiltroVeiculo
+          montadoras={veiculos.montadoras}
+          modelosPorMontadora={veiculos.modelosPorMontadora}
+          montadora={filtros.montadora}
+          modelo={filtros.modelo}
+          ano={filtros.ano}
+        />
+        <div className="flex flex-col gap-2 lg:gap-1">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="disponivel" value="1" defaultChecked={filtros.disponivel} />
+            Só com estoque
+          </label>
+          <div className="flex gap-2">
+            <button className="flex-1 rounded-md bg-zinc-900 text-white px-4 py-2 text-sm font-medium hover:bg-zinc-700">
+              Filtrar
+            </button>
+            {pdfParams.size > 0 && (
+              <Link href="/" className="rounded-md border border-zinc-400 px-3 py-2 text-sm hover:bg-vazio">
+                Limpar
+              </Link>
+            )}
+          </div>
+        </div>
       </form>
 
       <div className="flex items-center justify-between text-sm text-zinc-600">
@@ -110,7 +126,7 @@ export default async function Home(props: PageProps<"/">) {
       {error && <p className="text-red-700">Não foi possível carregar o catálogo agora. Tente de novo em instantes.</p>}
 
       <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {(pecas ?? []).map((p) => (
+        {pecas.map((p) => (
           <li key={p.id} className="flex flex-col bg-cartao rounded-xl border border-zinc-300 overflow-hidden hover:shadow-md transition-shadow">
             <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
               <div className="relative aspect-square bg-vazio">
@@ -133,9 +149,13 @@ export default async function Home(props: PageProps<"/">) {
                 <p className="font-medium leading-snug line-clamp-2">{p.nome}</p>
                 <p className="text-xs text-zinc-500">
                   Cód. {p.codigo}
-                  {p.marca ? ` · ${p.marca}` : ""}
+                  {p.fabricante ? ` · ${p.fabricante}` : ""}
                 </p>
-                {p.aplicacao && <p className="text-xs text-zinc-600 line-clamp-1">{p.aplicacao}</p>}
+                {p.aplicacoes.length > 0 && (
+                  <p className="text-xs text-zinc-600 line-clamp-2" title={p.aplicacoes.map((a) => `${a.montadora} ${a.modelo}`).join(", ")}>
+                    {resumoAplicacoes(p.aplicacoes)}
+                  </p>
+                )}
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
                   <span className="font-semibold">{formataPreco(p.preco) ?? "Consulte"}</span>
                   <span className={`text-xs ${p.estoque > 0 ? "text-green-700" : "text-zinc-500"}`}>

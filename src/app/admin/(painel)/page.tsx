@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { COLUNAS, type Peca, formataPreco, fotoUrl, normaliza } from "@/lib/pecas";
+import { COLUNAS, type Peca, arrumaPeca, formataPreco, fotoUrl, normaliza, resumoAplicacoes } from "@/lib/pecas";
 import { ajustarEstoque } from "../actions";
 
 export default async function Admin(props: PageProps<"/admin">) {
@@ -15,7 +15,7 @@ export default async function Admin(props: PageProps<"/admin">) {
     query = query.ilike("busca", `%${palavra.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
   }
   const { data, error } = await query.limit(500);
-  const pecas = (data ?? []) as Peca[];
+  const pecas = ((data ?? []) as Peca[]).map(arrumaPeca);
 
   return (
     <div className="space-y-4">
@@ -25,7 +25,7 @@ export default async function Admin(props: PageProps<"/admin">) {
           type="search"
           name="q"
           defaultValue={q}
-          placeholder="Buscar por nome, código, marca ou modelo"
+          placeholder="Buscar por nome, código, montadora, modelo ou motor"
           className="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm"
         />
         <button className="rounded-md bg-zinc-900 text-white px-4 text-sm">Buscar</button>
@@ -40,7 +40,7 @@ export default async function Admin(props: PageProps<"/admin">) {
             <tr>
               <th className="p-2 w-14"></th>
               <th className="p-2">Peça</th>
-              <th className="p-2">Marca / aplicação</th>
+              <th className="p-2">Aplicações</th>
               <th className="p-2 text-right">Preço</th>
               <th className="p-2">Estoque</th>
               <th className="p-2 sticky right-0 bg-vazio"></th>
@@ -64,7 +64,7 @@ export default async function Admin(props: PageProps<"/admin">) {
                   </div>
                 </td>
                 <td className="p-2 text-zinc-600">
-                  {[p.marca, p.aplicacao].filter(Boolean).join(" · ") || "-"}
+                  {resumoAplicacoes(p.aplicacoes, 3) || "-"}
                 </td>
                 <td className="p-2 text-right whitespace-nowrap">{formataPreco(p.preco) ?? "-"}</td>
                 <td className="p-2">

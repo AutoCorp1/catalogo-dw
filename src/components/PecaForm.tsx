@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { excluirPeca, salvarPeca } from "@/app/admin/actions";
 import { BUCKET, type Peca, fotoUrl } from "@/lib/pecas";
 import { createClient } from "@/lib/supabase/client";
+import AplicacoesEditor, { type Veiculos } from "./AplicacoesEditor";
 
 const MAX_FOTOS = 10;
 
@@ -28,11 +29,13 @@ async function reduzir(arquivo: File, ladoMax: number, qualidade: number): Promi
 export default function PecaForm({
   peca,
   categorias,
-  marcas,
+  fabricantes,
+  veiculos,
 }: {
   peca?: Peca;
   categorias: string[];
-  marcas: string[];
+  fabricantes: string[];
+  veiculos: Veiculos;
 }) {
   const [estado, acao, salvando] = useActionState(salvarPeca, {});
   const [fotos, setFotos] = useState<string[]>(peca?.fotos ?? []);
@@ -108,25 +111,25 @@ export default function PecaForm({
           </datalist>
         </label>
         <label className="grid gap-1 text-sm">
-          <span className="font-medium">Marca</span>
+          <span className="font-medium">Fabricante da peça</span>
           <input
-            name="marca"
-            list="lista-marcas"
+            name="fabricante"
+            list="lista-fabricantes"
             autoComplete="off"
-            defaultValue={peca?.marca ?? ""}
-            placeholder="Ex.: Hyundai"
+            defaultValue={peca?.fabricante ?? ""}
+            placeholder="Ex.: Original GM, Cofap, Nakata"
             className={campo}
           />
-          <datalist id="lista-marcas">
-            {marcas.map((m) => (
+          <datalist id="lista-fabricantes">
+            {fabricantes.map((m) => (
               <option key={m} value={m} />
             ))}
           </datalist>
         </label>
-        <label className="grid gap-1 text-sm">
-          <span className="font-medium">Aplicação / modelo</span>
-          <input name="aplicacao" defaultValue={peca?.aplicacao ?? ""} placeholder="Ex.: Azera 2011-2014" className={campo} />
-        </label>
+        <fieldset className="sm:col-span-2 grid gap-2">
+          <legend className="text-sm font-medium mb-1">Aplicações (em quais veículos a peça serve)</legend>
+          <AplicacoesEditor iniciais={peca?.aplicacoes ?? []} veiculos={veiculos} />
+        </fieldset>
         <label className="grid gap-1 text-sm sm:col-span-2">
           <span className="font-medium">Descrição</span>
           <textarea

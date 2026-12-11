@@ -9,6 +9,9 @@ import { createClient, getAdmin } from "@/lib/supabase/server";
 import {
   COLUNAS,
   type Peca,
+  arrumaPeca,
+  resumoAplicacoes,
+  textoAnos,
   formataPreco,
   fotoUrl,
   linkWhatsApp,
@@ -26,7 +29,7 @@ const buscarPeca = cache(async (codigo: string) => {
     .eq("codigo", codigo)
     .eq("ativo", true)
     .maybeSingle();
-  return data as Peca | null;
+  return data ? arrumaPeca(data as unknown as Peca) : null;
 });
 
 export async function generateMetadata(props: PageProps<"/peca/[codigo]">): Promise<Metadata> {
@@ -35,7 +38,7 @@ export async function generateMetadata(props: PageProps<"/peca/[codigo]">): Prom
   if (!peca) return { title: "Peça não encontrada" };
   return {
     title: `${peca.nome} (cód. ${peca.codigo})`,
-    description: peca.descricao?.slice(0, 160) || [peca.marca, peca.aplicacao].filter(Boolean).join(" · ") || undefined,
+    description: peca.descricao?.slice(0, 160) || (peca.aplicacoes.length ? `Serve em: ${resumoAplicacoes(peca.aplicacoes, 5)}` : undefined),
     openGraph: peca.fotos[0] ? { images: [fotoUrl(peca.fotos[0])] } : undefined,
   };
 }
@@ -80,16 +83,10 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
                 <dd className="font-medium text-right">{peca.categoria}</dd>
               </div>
             )}
-            {peca.marca && (
+            {peca.fabricante && (
               <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-zinc-500">Marca</dt>
-                <dd className="font-medium text-right">{peca.marca}</dd>
-              </div>
-            )}
-            {peca.aplicacao && (
-              <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-zinc-500">Aplicação</dt>
-                <dd className="font-medium text-right">{peca.aplicacao}</dd>
+                <dt className="text-zinc-500">Fabricante</dt>
+                <dd className="font-medium text-right">{peca.fabricante}</dd>
               </div>
             )}
             <div className="flex justify-between gap-4 px-4 py-3">
@@ -101,6 +98,24 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
               <dd className="font-semibold text-lg">{preco ?? "Consulte no WhatsApp"}</dd>
             </div>
           </dl>
+
+          {peca.aplicacoes.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-zinc-500 uppercase tracking-wide">Serve em</h2>
+              <ul className="bg-cartao rounded-xl border border-zinc-300 divide-y divide-zinc-300 text-sm">
+                {peca.aplicacoes.map((a, i) => (
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5">
+                    <span>
+                      <span className="text-zinc-500">{a.montadora}</span>{" "}
+                      <span className="font-medium">{a.modelo}</span>
+                      {a.motor && <span className="text-zinc-600"> · {a.motor}</span>}
+                    </span>
+                    <span className="text-zinc-600">{textoAnos(a) || "todos os anos"}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {temWhatsApp() && (
           <a

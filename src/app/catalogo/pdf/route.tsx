@@ -3,11 +3,13 @@ import { createClient } from "@/lib/supabase/server";
 import {
   type Filtros,
   type Peca,
+  arrumaPeca,
   consultaPecas,
   formataPreco,
   fotoUrl,
   lerFiltros,
   nomeContato,
+  resumoAplicacoes,
   temWhatsApp,
   whatsappFormatado,
 } from "@/lib/pecas";
@@ -25,7 +27,7 @@ const s = StyleSheet.create({
   sub: { fontSize: 9, color: "#52525b", marginTop: 2 },
   grade: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
   card: { width: "33.333%", padding: 4 },
-  cardInterno: { flexDirection: "row", borderWidth: 1, borderColor: "#e4e4e7", borderRadius: 4, padding: 5, height: 86 },
+  cardInterno: { flexDirection: "row", borderWidth: 1, borderColor: "#e4e4e7", borderRadius: 4, padding: 5, height: 92 },
   foto: { width: 74, height: 74, objectFit: "cover", borderRadius: 3, backgroundColor: "#f4f4f5" },
   semFoto: { width: 74, height: 74, borderRadius: 3, backgroundColor: "#f4f4f5", justifyContent: "center", alignItems: "center" },
   info: { flex: 1, marginLeft: 6, justifyContent: "space-between" },
@@ -36,7 +38,11 @@ const s = StyleSheet.create({
 });
 
 function descricaoFiltros(f: Filtros) {
-  const partes = [f.categoria && `Categoria: ${f.categoria}`, f.marca && `Marca: ${f.marca}`, f.q && `Busca: "${f.q}"`, f.disponivel && "Só com estoque"].filter(Boolean);
+  const veiculo = [f.montadora, f.modelo, f.ano].filter(Boolean).join(" ");
+  const partes = [
+    veiculo && `Veículo: ${veiculo}`,
+    f.categoria && `Categoria: ${f.categoria}`,
+    f.fabricante && `Fabricante: ${f.fabricante}`, f.q && `Busca: "${f.q}"`, f.disponivel && "Só com estoque"].filter(Boolean);
   return partes.length ? partes.join(" · ") : "Todas as peças";
 }
 
@@ -77,9 +83,9 @@ function Catalogo({ pecas, filtros }: { pecas: Peca[]; filtros: Filtros }) {
                     <Text style={s.nome}>{p.nome}</Text>
                     <Text style={s.detalhe}>
                       Cód. {p.codigo}
-                      {p.marca ? ` · ${p.marca}` : ""}
+                      {p.fabricante ? ` · ${p.fabricante}` : ""}
                     </Text>
-                    {p.aplicacao ? <Text style={s.detalhe}>{p.aplicacao}</Text> : null}
+                    {p.aplicacoes.length ? <Text style={s.detalhe}>{resumoAplicacoes(p.aplicacoes, 3)}</Text> : null}
                   </View>
                   <Text style={s.preco}>{formataPreco(p.preco) ?? "Consulte"}</Text>
                 </View>
@@ -107,7 +113,7 @@ export async function GET(request: Request) {
   const { data, error } = await consultaPecas(supabase, filtros).limit(1000);
   if (error) return new Response("Não foi possível gerar o catálogo agora.", { status: 500 });
 
-  const pdf = await renderToBuffer(<Catalogo pecas={(data ?? []) as Peca[]} filtros={filtros} />);
+  const pdf = await renderToBuffer(<Catalogo pecas={((data ?? []) as unknown as Peca[]).map(arrumaPeca)} filtros={filtros} />);
   const nome = `catalogo-dw-autopecas-${new Date().toISOString().slice(0, 10)}.pdf`;
 
   return new Response(new Uint8Array(pdf), {
