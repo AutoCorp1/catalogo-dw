@@ -17,7 +17,6 @@ import {
   listarVeiculos,
   mensagemPeca,
   paramsFiltros,
-  resumoAplicacoes,
   temWhatsApp,
   textoEstoque,
   urlBase,
@@ -151,11 +150,6 @@ export default async function Home(props: PageProps<"/">) {
                   Cód. {p.codigo}
                   {p.fabricante ? ` · ${p.fabricante}` : ""}
                 </p>
-                {p.aplicacoes.length > 0 && (
-                  <p className="text-xs text-zinc-600 line-clamp-2" title={p.aplicacoes.map((a) => `${a.montadora} ${a.modelo}`).join(", ")}>
-                    {resumoAplicacoes(p.aplicacoes)}
-                  </p>
-                )}
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
                   <span className="font-semibold">{formataPreco(p.preco) ?? "Consulte"}</span>
                   <span className={`text-xs ${p.estoque > 0 ? "text-green-700" : "text-zinc-500"}`}>
@@ -163,6 +157,12 @@ export default async function Home(props: PageProps<"/">) {
                   </span>
                 </div>
               </div>
+            </Link>
+            <Link
+              href={`/peca/${encodeURIComponent(p.codigo)}`}
+              className="mx-3 mb-2 rounded-md border border-zinc-400 py-2 text-center text-xs sm:text-sm font-medium text-zinc-800 hover:bg-vazio"
+            >
+              Ver mais informações
             </Link>
             {whats && (
               <a
