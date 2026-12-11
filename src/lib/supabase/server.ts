@@ -35,3 +35,15 @@ export async function getAdmin() {
   if (!isAdmin) return null;
   return { id: data.claims.sub as string, email: data.claims.email as string | undefined };
 }
+
+export type Papel = "admin" | "pdf";
+
+/** Usuário logado com o papel dele ('admin' edita tudo; 'pdf' só gera PDF). Null se não tiver acesso. */
+export async function getUsuario() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return null;
+  const { data: papel } = await supabase.rpc("papel");
+  if (papel !== "admin" && papel !== "pdf") return null;
+  return { id: data.claims.sub as string, email: data.claims.email as string | undefined, papel: papel as Papel };
+}

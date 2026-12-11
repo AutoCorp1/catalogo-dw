@@ -8,7 +8,8 @@ export default function Login() {
 
   return (
     <div className="max-w-sm mx-auto mt-10 bg-cartao rounded-xl border border-zinc-300 p-6 space-y-4">
-      <h1 className="text-xl font-bold">Entrar no admin</h1>
+      <h1 className="text-xl font-bold">Entrar</h1>
+      <p className="text-sm text-zinc-600">Área de funcionários da DW Autopeças.</p>
       <form action={acao} className="space-y-3">
         <label className="grid gap-1 text-sm">
           <span className="font-medium">E-mail</span>

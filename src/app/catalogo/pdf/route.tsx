@@ -1,5 +1,5 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { createClient, getAdmin } from "@/lib/supabase/server";
+import { createClient, getUsuario } from "@/lib/supabase/server";
 import {
   type Filtros,
   type Peca,
@@ -109,7 +109,7 @@ function Catalogo({ pecas, filtros }: { pecas: Peca[]; filtros: Filtros }) {
 
 export async function GET(request: Request) {
   // PDF é só para funcionários (contas do admin).
-  if (!(await getAdmin())) {
+  if (!(await getUsuario())) {
     return Response.redirect(new URL("/admin/login", request.url), 303);
   }
   const url = new URL(request.url);

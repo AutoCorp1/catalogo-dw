@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist } from "next/font/google";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
-import { getAdmin } from "@/lib/supabase/server";
+import { getUsuario } from "@/lib/supabase/server";
+import { sair } from "./admin/actions";
 import { MENSAGEM_GERAL, linkWhatsApp, nomeContato, temWhatsApp, whatsappFormatado } from "@/lib/pecas";
 import "./globals.css";
 
@@ -17,18 +18,18 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // PDF do catálogo só aparece para funcionários logados.
-  const funcionario = await getAdmin();
+  // Funcionários logados veem PDF (e o admin, se for admin). O público vê só "Entrar".
+  const usuario = await getUsuario();
 
   return (
     <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-fundo text-zinc-900">
         <header className="bg-zinc-900 text-white">
-          <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-4">
+          <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Link href="/" className="font-bold text-lg tracking-tight">
               DW Autopeças <span className="font-normal text-zinc-400">· Catálogo</span>
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {temWhatsApp() && (
                 <a
                   href={linkWhatsApp(MENSAGEM_GERAL)}
@@ -47,13 +48,24 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   </span>
                 </a>
               )}
-              {funcionario && (
-                <a
-                  href="/catalogo/pdf"
-                  className="text-sm rounded-md border border-zinc-600 px-3 py-1.5 hover:bg-zinc-800"
-                >
-                  PDF
-                </a>
+              {usuario ? (
+                <>
+                  <a href="/catalogo/pdf" className={botaoTopo}>
+                    PDF
+                  </a>
+                  {usuario.papel === "admin" && (
+                    <Link href="/admin" className={botaoTopo}>
+                      Admin
+                    </Link>
+                  )}
+                  <form action={sair}>
+                    <button className={botaoTopo}>Sair</button>
+                  </form>
+                </>
+              ) : (
+                <Link href="/admin/login" className={botaoTopo}>
+                  Entrar
+                </Link>
               )}
             </div>
           </div>
@@ -64,3 +76,5 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
+
+const botaoTopo = "text-sm rounded-md border border-zinc-600 px-3 py-1.5 hover:bg-zinc-800";

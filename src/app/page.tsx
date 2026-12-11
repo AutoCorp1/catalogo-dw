@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import FiltroVeiculo from "@/components/FiltroVeiculo";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
-import { createClient, getAdmin } from "@/lib/supabase/server";
+import { createClient, getAdmin, getUsuario } from "@/lib/supabase/server";
 import {
   type Filtros,
   POR_PAGINA,
@@ -67,6 +67,7 @@ export default async function Home(props: PageProps<"/">) {
   ];
   const whats = temWhatsApp();
   const admin = await getAdmin();
+  const funcionario = await getUsuario();
   const base = urlBase(await headers());
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
@@ -144,7 +145,7 @@ export default async function Home(props: PageProps<"/">) {
         <span>
           {total} {total === 1 ? "peça encontrada" : "peças encontradas"}
         </span>
-        {admin && (
+        {funcionario && (
           <a href={`/catalogo/pdf${pdfParams.size ? `?${pdfParams}` : ""}`} className="underline hover:text-zinc-900">
             PDF desta busca
           </a>

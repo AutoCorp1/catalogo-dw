@@ -10,7 +10,7 @@ export default async function PainelLayout({ children }: { children: React.React
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-300 pb-4">
-        <nav className="flex gap-4 text-sm font-medium">
+        <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
           <Link href="/admin" className="hover:underline">
             Peças
           </Link>
@@ -20,6 +20,9 @@ export default async function PainelLayout({ children }: { children: React.React
           <a href="/catalogo/pdf" className="hover:underline">
             PDF do catálogo
           </a>
+          <Link href="/admin/funcionarios" className="hover:underline">
+            Funcionários
+          </Link>
         </nav>
         <form action={sair} className="flex items-center gap-3 text-sm text-zinc-600">
           <span>{admin.email}</span>

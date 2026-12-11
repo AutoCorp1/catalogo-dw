@@ -16,18 +16,17 @@ export async function entrar(_: Estado, formData: FormData): Promise<Estado> {
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) return { erro: "E-mail ou senha incorretos." };
 
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!isAdmin) {
-    await supabase.auth.signOut();
-    return { erro: "Esta conta não tem acesso ao admin." };
-  }
-  redirect("/admin");
+  const { data: papel } = await supabase.rpc("papel");
+  if (papel === "admin") redirect("/admin");
+  if (papel === "pdf") redirect("/");
+  await supabase.auth.signOut();
+  return { erro: "Esta conta ainda não tem acesso. Peça para o administrador liberar." };
 }
 
 export async function sair() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/admin/login");
+  redirect("/");
 }
 
 function textoOuNull(v: FormDataEntryValue | null) {
