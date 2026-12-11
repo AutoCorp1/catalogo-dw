@@ -91,6 +91,17 @@ export default function PecaForm({ peca }: { peca?: Peca }) {
           <span className="font-medium">Aplicação / modelo</span>
           <input name="aplicacao" defaultValue={peca?.aplicacao ?? ""} placeholder="Ex.: Azera 2011-2014" className={campo} />
         </label>
+        <label className="grid gap-1 text-sm sm:col-span-2">
+          <span className="font-medium">Descrição</span>
+          <textarea
+            name="descricao"
+            rows={4}
+            maxLength={2000}
+            defaultValue={peca?.descricao ?? ""}
+            placeholder="Ex.: Cabeçote completo com válvulas, revisado, sem trincas. Motor 1.0 12V."
+            className={campo}
+          />
+        </label>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Preço (R$)</span>
           <input

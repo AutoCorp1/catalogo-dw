@@ -70,6 +70,7 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
     codigo,
     marca: textoOuNull(formData.get("marca")),
     aplicacao: textoOuNull(formData.get("aplicacao")),
+    descricao: textoOuNull(formData.get("descricao"))?.slice(0, 2000) ?? null,
     preco,
     estoque,
     fotos,

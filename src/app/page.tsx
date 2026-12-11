@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { headers } from "next/headers";
+import IconeWhatsApp from "@/components/IconeWhatsApp";
 import { createClient } from "@/lib/supabase/server";
 import {
   POR_PAGINA,
@@ -7,8 +9,12 @@ import {
   formataPreco,
   fotoUrl,
   lerFiltros,
+  linkWhatsApp,
   listarMarcas,
+  mensagemPeca,
+  temWhatsApp,
   textoEstoque,
+  urlBase,
 } from "@/lib/pecas";
 
 export default async function Home(props: PageProps<"/">) {
@@ -23,6 +29,8 @@ export default async function Home(props: PageProps<"/">) {
     listarMarcas(supabase),
   ]);
 
+  const whats = temWhatsApp();
+  const base = urlBase(await headers());
   const total = count ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
@@ -87,11 +95,8 @@ export default async function Home(props: PageProps<"/">) {
 
       <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {(pecas ?? []).map((p) => (
-          <li key={p.id}>
-            <Link
-              href={`/peca/${encodeURIComponent(p.codigo)}`}
-              className="block h-full bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow"
-            >
+          <li key={p.id} className="flex flex-col bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
+            <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
               <div className="relative aspect-square bg-zinc-100">
                 {p.fotos[0] ? (
                   <Image
@@ -112,7 +117,7 @@ export default async function Home(props: PageProps<"/">) {
                   {p.marca ? ` · ${p.marca}` : ""}
                 </p>
                 {p.aplicacao && <p className="text-xs text-zinc-600 line-clamp-1">{p.aplicacao}</p>}
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
                   <span className="font-semibold">{formataPreco(p.preco) ?? "Consulte"}</span>
                   <span className={`text-xs ${p.estoque > 0 ? "text-green-700" : "text-zinc-500"}`}>
                     {textoEstoque(p.estoque)}
@@ -120,6 +125,17 @@ export default async function Home(props: PageProps<"/">) {
                 </div>
               </div>
             </Link>
+            {whats && (
+              <a
+                href={linkWhatsApp(mensagemPeca(p, `${base}/peca/${encodeURIComponent(p.codigo)}`))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-md bg-[#1fa855] hover:bg-[#178a45] text-white text-sm font-medium py-2"
+              >
+                <IconeWhatsApp className="h-4 w-4" />
+                Tenho interesse
+              </a>
+            )}
           </li>
         ))}
       </ul>

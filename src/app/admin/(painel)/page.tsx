@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { type Peca, formataPreco, fotoUrl, normaliza } from "@/lib/pecas";
+import { COLUNAS, type Peca, formataPreco, fotoUrl, normaliza } from "@/lib/pecas";
 import { ajustarEstoque } from "../actions";
 
 export default async function Admin(props: PageProps<"/admin">) {
@@ -10,7 +10,7 @@ export default async function Admin(props: PageProps<"/admin">) {
   const salvo = sp.salvo === "1";
 
   const supabase = await createClient();
-  let query = supabase.from("pecas").select("id,nome,codigo,marca,aplicacao,preco,estoque,fotos,ativo").order("nome");
+  let query = supabase.from("pecas").select(COLUNAS).order("nome");
   for (const palavra of normaliza(q).split(/\s+/).filter(Boolean).slice(0, 6)) {
     query = query.ilike("busca", `%${palavra.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
   }

@@ -9,6 +9,7 @@ export type Peca = {
   codigo: string;
   marca: string | null;
   aplicacao: string | null;
+  descricao: string | null;
   preco: number | null;
   estoque: number;
   fotos: string[];
@@ -21,13 +22,13 @@ export type Filtros = {
   disponivel?: boolean;
 };
 
-const COLUNAS = "id,nome,codigo,marca,aplicacao,preco,estoque,fotos,ativo";
+export const COLUNAS = "id,nome,codigo,marca,aplicacao,descricao,preco,estoque,fotos,ativo";
 
 /** Minúsculas e sem acento, igual à coluna `busca` do banco. */
 export function normaliza(texto: string) {
   return texto
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
 }
@@ -84,6 +85,27 @@ export function temWhatsApp() {
 export function linkWhatsApp(mensagem: string) {
   const numero = (process.env.NEXT_PUBLIC_WHATSAPP ?? "").replace(/\D/g, "");
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
+}
+
+/** Nome de quem atende no WhatsApp (ex.: "Rafael"). Opcional. */
+export function nomeContato() {
+  return (process.env.NEXT_PUBLIC_WHATSAPP_NOME ?? "").trim() || null;
+}
+
+/** (64) 99949-9576 a partir de 5564999499576. */
+export function whatsappFormatado() {
+  const n = (process.env.NEXT_PUBLIC_WHATSAPP ?? "").replace(/\D/g, "");
+  const m = n.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
+}
+
+export const MENSAGEM_GERAL = "Olá! Vim pelo catálogo de peças da DW Autopeças.";
+
+/** Endereço do site a partir dos cabeçalhos da requisição. */
+export function urlBase(h: Headers) {
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}`;
 }
 
 export function mensagemPeca(p: Pick<Peca, "nome" | "codigo">, url: string) {

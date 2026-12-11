@@ -1,6 +1,16 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
-import { type Filtros, type Peca, consultaPecas, formataPreco, fotoUrl, lerFiltros } from "@/lib/pecas";
+import {
+  type Filtros,
+  type Peca,
+  consultaPecas,
+  formataPreco,
+  fotoUrl,
+  lerFiltros,
+  nomeContato,
+  temWhatsApp,
+  whatsappFormatado,
+} from "@/lib/pecas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -30,15 +40,9 @@ function descricaoFiltros(f: Filtros) {
   return partes.length ? partes.join(" · ") : "Todas as peças";
 }
 
-function whatsappFormatado() {
-  const n = (process.env.NEXT_PUBLIC_WHATSAPP ?? "").replace(/\D/g, "");
-  const m = n.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
-  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
-}
-
 function Catalogo({ pecas, filtros }: { pecas: Peca[]; filtros: Filtros }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  const whats = whatsappFormatado();
+  const whats = temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
 
   return (
     <Document title="Catálogo DW Autopeças" author="DW Autopeças">
