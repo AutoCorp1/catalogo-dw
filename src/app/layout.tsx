@@ -54,9 +54,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     PDF
                   </a>
                   {usuario.papel === "admin" && (
-                    <Link href="/admin" className={botaoTopo}>
-                      Admin
-                    </Link>
+                    <>
+                      <Link
+                        href="/admin/pecas/nova"
+                        className="text-sm rounded-md bg-white text-zinc-900 font-semibold px-3 py-1.5 hover:bg-zinc-200"
+                      >
+                        + Cadastrar peça
+                      </Link>
+                      <Link href="/admin" className={botaoTopo}>
+                        Admin
+                      </Link>
+                    </>
                   )}
                   <form action={sair}>
                     <button className={botaoTopo}>Sair</button>
