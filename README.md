@@ -31,6 +31,15 @@ Next.js 16 + Supabase. Deploy na Vercel (time `dw-auto-pecas`).
 
 Veja `.env.example`. Todas são públicas (não há chave secreta no projeto).
 
+## Deploy
+
+O projeto `catalogo-dw` da Vercel está ligado a este repositório no GitHub:
+
+- push na `main` publica em produção (https://catalogo-dw-kappa.vercel.app);
+- push em outra branch gera um endereço de prévia.
+
+Ao mudar uma variável `NEXT_PUBLIC_*` na Vercel, publique de novo para ela valer.
+
 ## Rodar local
 
 ```
