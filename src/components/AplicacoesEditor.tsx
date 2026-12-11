@@ -6,6 +6,20 @@ import { type Aplicacao, MAX_APLICACOES, MONTADORAS_COMUNS, listaAnos, normaliza
 const OUTRA = "__outra__";
 const ANOS = listaAnos();
 
+/** Siglas e nomes curtos que as pessoas digitam. */
+const APELIDOS: Record<string, string> = {
+  vw: "volkswagen",
+  volks: "volkswagen",
+  gm: "chevrolet",
+  chevy: "chevrolet",
+  mercedes: "mercedes-benz",
+  "mercedes benz": "mercedes-benz",
+  mb: "mercedes-benz",
+  citroen: "citroen",
+  caoa: "caoa chery",
+  "land-rover": "land rover",
+};
+
 type Linha = { chave: number; outra: boolean; montadora: string; modelo: string; ano_de: string; ano_ate: string; motor: string };
 
 export type Veiculos = {
@@ -53,12 +67,42 @@ export default function AplicacoesEditor({
   const muda = (chave: number, mudanca: Partial<Omit<Linha, "chave">>) =>
     setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, ...mudanca } : l)));
 
-  // Comuns + já cadastradas, sem repetir grafias ("chevrolet" x "Chevrolet").
+  // Comuns + já cadastradas + digitadas nesta tela, sem repetir grafias ("chevrolet" x "Chevrolet").
   const montadoras = [...veiculos.montadoras];
-  for (const m of MONTADORAS_COMUNS) {
-    if (!montadoras.some((x) => normaliza(x) === normaliza(m))) montadoras.push(m);
-  }
+  const junta = (m: string) => {
+    const v = m.trim();
+    if (v && !montadoras.some((x) => normaliza(x) === normaliza(v))) montadoras.push(v);
+  };
+  MONTADORAS_COMUNS.forEach(junta);
+  linhas.filter((l) => !l.outra).forEach((l) => junta(l.montadora));
   montadoras.sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  /** A montadora já existe? Compara sem acento/maiúscula e entende siglas (vw, gm…). */
+  const existente = (texto: string) => {
+    const n = normaliza(texto);
+    const alvo = APELIDOS[n] ?? n;
+    return montadoras.find((m) => normaliza(m) === alvo);
+  };
+
+  /** Parecidas com o que está sendo digitado, para clicar. */
+  const parecidas = (texto: string) => {
+    const n = normaliza(texto);
+    if (n.length < 2) return [];
+    const apelido = APELIDOS[n];
+    return montadoras
+      .filter((m) => {
+        const x = normaliza(m);
+        return x === apelido || x.startsWith(n) || (n.length >= 3 && (x.includes(n) || n.includes(x)));
+      })
+      .slice(0, 5);
+  };
+
+  /** Ao sair do campo "Outra": usa a cadastrada se já existir; se não, a nova entra na lista. */
+  const confirmaOutra = (chave: number, texto: string) => {
+    const v = texto.trim().replace(/\s+/g, " ");
+    if (!v) return muda(chave, { outra: false, montadora: "" });
+    muda(chave, { outra: false, montadora: existente(v) ?? v });
+  };
 
   const adicionar = () =>
     setLinhas((ls) => {
@@ -99,23 +143,47 @@ export default function AplicacoesEditor({
             className="grid grid-cols-2 sm:grid-cols-[1.2fr_1.4fr_1fr_0.8fr_0.8fr_auto] gap-2 items-center rounded-lg border border-zinc-300 sm:border-0 p-2 sm:p-0"
           >
             {l.outra ? (
-              <div className="flex gap-1 min-w-0">
+              <div className="relative flex gap-1 min-w-0">
                 <input
                   aria-label={`Montadora da aplicação ${i + 1}`}
                   placeholder="Digite a montadora"
                   autoFocus
                   value={l.montadora}
                   onChange={(e) => muda(l.chave, { montadora: e.target.value })}
+                  onBlur={(e) => confirmaOutra(l.chave, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      confirmaOutra(l.chave, e.currentTarget.value);
+                    }
+                  }}
                   className={campo}
                 />
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => muda(l.chave, { outra: false, montadora: "" })}
                   className="shrink-0 rounded-md border border-zinc-300 px-2 text-xs text-zinc-600 hover:bg-vazio"
                   title="Voltar para a lista"
                 >
                   Lista
                 </button>
+                {parecidas(l.montadora).length > 0 && (
+                  <div className="absolute left-0 right-0 top-full z-10 mt-1 rounded-md border border-zinc-300 bg-campo shadow-md p-1">
+                    <p className="px-2 py-1 text-[11px] text-zinc-500">Já cadastrada? Clique para usar:</p>
+                    {parecidas(l.montadora).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => muda(l.chave, { outra: false, montadora: m })}
+                        className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-vazio"
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <select
@@ -129,7 +197,7 @@ export default function AplicacoesEditor({
                 className={campo}
               >
                 <option value="">Montadora…</option>
-                {[...new Set([l.montadora, ...montadoras].filter(Boolean))].map((m) => (
+                {(l.montadora && !montadoras.includes(l.montadora) ? [l.montadora, ...montadoras] : montadoras).map((m) => (
                   <option key={m} value={m}>
                     {m}
                   </option>
