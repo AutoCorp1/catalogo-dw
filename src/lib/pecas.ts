@@ -7,6 +7,7 @@ export type Peca = {
   id: string;
   nome: string;
   codigo: string;
+  categoria: string | null;
   marca: string | null;
   aplicacao: string | null;
   descricao: string | null;
@@ -18,11 +19,12 @@ export type Peca = {
 
 export type Filtros = {
   q?: string;
+  categoria?: string;
   marca?: string;
   disponivel?: boolean;
 };
 
-export const COLUNAS = "id,nome,codigo,marca,aplicacao,descricao,preco,estoque,fotos,ativo";
+export const COLUNAS = "id,nome,codigo,categoria,marca,aplicacao,descricao,preco,estoque,fotos,ativo";
 
 /** Minúsculas e sem acento, igual à coluna `busca` do banco. */
 export function normaliza(texto: string) {
@@ -33,11 +35,12 @@ export function normaliza(texto: string) {
     .trim();
 }
 
-/** Lê os filtros da URL (?q=&marca=&disponivel=1). */
+/** Lê os filtros da URL (?q=&categoria=&marca=&disponivel=1). */
 export function lerFiltros(sp: Record<string, string | string[] | undefined>): Filtros {
   const um = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
   return {
     q: um(sp.q),
+    categoria: um(sp.categoria),
     marca: um(sp.marca),
     disponivel: um(sp.disponivel) === "1",
   };
@@ -50,20 +53,29 @@ export function consultaPecas(supabase: SupabaseClient, f: Filtros, opcoes?: { c
     .select(COLUNAS, opcoes?.contar ? { count: "exact" } : undefined)
     .eq("ativo", true);
 
-  // Cada palavra precisa aparecer em algum campo (nome, código, marca ou aplicação).
+  // Cada palavra precisa aparecer em algum campo (nome, código, categoria, marca, aplicação ou descrição).
   for (const palavra of normaliza(f.q ?? "").split(/\s+/).filter(Boolean).slice(0, 6)) {
     const seguro = palavra.replace(/[%_\\]/g, (c) => `\\${c}`);
     query = query.ilike("busca", `%${seguro}%`);
   }
+  if (f.categoria) query = query.eq("categoria", f.categoria);
   if (f.marca) query = query.eq("marca", f.marca);
   if (f.disponivel) query = query.gt("estoque", 0);
 
   return query.order("nome").order("codigo");
 }
 
-export async function listarMarcas(supabase: SupabaseClient) {
-  const { data } = await supabase.from("pecas").select("marca").eq("ativo", true).not("marca", "is", null);
-  return [...new Set((data ?? []).map((r) => r.marca as string))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+/** Valores já usados numa coluna (para os filtros e as sugestões do admin). */
+export async function listarValores(
+  supabase: SupabaseClient,
+  coluna: "marca" | "categoria",
+  opcoes?: { incluirOcultas?: boolean },
+) {
+  let query = supabase.from("pecas").select(coluna).not(coluna, "is", null);
+  if (!opcoes?.incluirOcultas) query = query.eq("ativo", true);
+  const { data } = await query;
+  const valores = (data ?? []).map((r) => (r as Record<string, string>)[coluna]);
+  return [...new Set(valores)].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 /** URL pública da foto. `thumb` usa a versão pequena gerada no envio. */

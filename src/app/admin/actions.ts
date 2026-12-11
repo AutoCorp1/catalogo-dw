@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { BUCKET } from "@/lib/pecas";
+import { BUCKET, listarValores, normaliza } from "@/lib/pecas";
 import { createClient, getAdmin } from "@/lib/supabase/server";
 
 export type Estado = { erro?: string };
@@ -45,6 +45,20 @@ function caminhosFotos(valor: FormDataEntryValue | null): string[] {
   }
 }
 
+/**
+ * Se já existe a mesma categoria/marca escrita de outro jeito ("motor" x "Motor"),
+ * usa a grafia que já está no banco, para o filtro não ficar com opções repetidas.
+ */
+async function grafiaExistente(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  coluna: "marca" | "categoria",
+  valor: string | null,
+) {
+  if (!valor) return null;
+  const existentes = await listarValores(supabase, coluna, { incluirOcultas: true });
+  return existentes.find((e) => normaliza(e) === normaliza(valor)) ?? valor;
+}
+
 function todasVersoes(caminhos: string[]) {
   return caminhos.flatMap((c) => [c, c.replace(/^fotos\//, "thumbs/")]);
 }
@@ -65,10 +79,12 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
   if (!Number.isInteger(estoque) || estoque < 0) return { erro: "Estoque precisa ser um número inteiro, 0 ou mais." };
 
   const fotos = caminhosFotos(formData.get("fotos"));
+  const supabase = await createClient();
   const dados = {
     nome,
     codigo,
-    marca: textoOuNull(formData.get("marca")),
+    categoria: await grafiaExistente(supabase, "categoria", textoOuNull(formData.get("categoria"))),
+    marca: await grafiaExistente(supabase, "marca", textoOuNull(formData.get("marca"))),
     aplicacao: textoOuNull(formData.get("aplicacao")),
     descricao: textoOuNull(formData.get("descricao"))?.slice(0, 2000) ?? null,
     preco,
@@ -77,7 +93,6 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
     ativo: formData.get("ativo") === "on",
   };
 
-  const supabase = await createClient();
   let fotosRemovidas: string[] = [];
 
   if (id) {

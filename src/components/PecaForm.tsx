@@ -25,7 +25,15 @@ async function reduzir(arquivo: File, ladoMax: number, qualidade: number): Promi
   );
 }
 
-export default function PecaForm({ peca }: { peca?: Peca }) {
+export default function PecaForm({
+  peca,
+  categorias,
+  marcas,
+}: {
+  peca?: Peca;
+  categorias: string[];
+  marcas: string[];
+}) {
   const [estado, acao, salvando] = useActionState(salvarPeca, {});
   const [fotos, setFotos] = useState<string[]>(peca?.fotos ?? []);
   const [enviando, setEnviando] = useState(0);
@@ -84,10 +92,38 @@ export default function PecaForm({ peca }: { peca?: Peca }) {
           <input name="codigo" required defaultValue={peca?.codigo} className={campo} />
         </label>
         <label className="grid gap-1 text-sm">
-          <span className="font-medium">Marca</span>
-          <input name="marca" defaultValue={peca?.marca ?? ""} placeholder="Ex.: Hyundai" className={campo} />
+          <span className="font-medium">Categoria</span>
+          <input
+            name="categoria"
+            list="lista-categorias"
+            autoComplete="off"
+            defaultValue={peca?.categoria ?? ""}
+            placeholder="Ex.: Motor, Lataria, Suspensão"
+            className={campo}
+          />
+          <datalist id="lista-categorias">
+            {categorias.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
         </label>
-        <label className="grid gap-1 text-sm sm:col-span-2">
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">Marca</span>
+          <input
+            name="marca"
+            list="lista-marcas"
+            autoComplete="off"
+            defaultValue={peca?.marca ?? ""}
+            placeholder="Ex.: Hyundai"
+            className={campo}
+          />
+          <datalist id="lista-marcas">
+            {marcas.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+        </label>
+        <label className="grid gap-1 text-sm">
           <span className="font-medium">Aplicação / modelo</span>
           <input name="aplicacao" defaultValue={peca?.aplicacao ?? ""} placeholder="Ex.: Azera 2011-2014" className={campo} />
         </label>

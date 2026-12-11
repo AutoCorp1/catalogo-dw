@@ -36,7 +36,7 @@ const s = StyleSheet.create({
 });
 
 function descricaoFiltros(f: Filtros) {
-  const partes = [f.marca && `Marca: ${f.marca}`, f.q && `Busca: "${f.q}"`, f.disponivel && "Só com estoque"].filter(Boolean);
+  const partes = [f.categoria && `Categoria: ${f.categoria}`, f.marca && `Marca: ${f.marca}`, f.q && `Busca: "${f.q}"`, f.disponivel && "Só com estoque"].filter(Boolean);
   return partes.length ? partes.join(" · ") : "Todas as peças";
 }
 

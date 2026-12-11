@@ -10,7 +10,7 @@ import {
   fotoUrl,
   lerFiltros,
   linkWhatsApp,
-  listarMarcas,
+  listarValores,
   mensagemPeca,
   temWhatsApp,
   textoEstoque,
@@ -24,9 +24,10 @@ export default async function Home(props: PageProps<"/">) {
   const inicio = (pagina - 1) * POR_PAGINA;
 
   const supabase = await createClient();
-  const [{ data: pecas, count, error }, marcas] = await Promise.all([
+  const [{ data: pecas, count, error }, categorias, marcas] = await Promise.all([
     consultaPecas(supabase, filtros, { contar: true }).range(inicio, inicio + POR_PAGINA - 1),
-    listarMarcas(supabase),
+    listarValores(supabase, "categoria"),
+    listarValores(supabase, "marca"),
   ]);
 
   const whats = temWhatsApp();
@@ -34,25 +35,28 @@ export default async function Home(props: PageProps<"/">) {
   const total = count ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
-  const linkPagina = (p: number) => {
+  const paramsFiltros = () => {
     const params = new URLSearchParams();
     if (filtros.q) params.set("q", filtros.q);
+    if (filtros.categoria) params.set("categoria", filtros.categoria);
     if (filtros.marca) params.set("marca", filtros.marca);
     if (filtros.disponivel) params.set("disponivel", "1");
+    return params;
+  };
+
+  const linkPagina = (p: number) => {
+    const params = paramsFiltros();
     if (p > 1) params.set("p", String(p));
     const s = params.toString();
     return s ? `/?${s}` : "/";
   };
 
-  const pdfParams = new URLSearchParams();
-  if (filtros.q) pdfParams.set("q", filtros.q);
-  if (filtros.marca) pdfParams.set("marca", filtros.marca);
-  if (filtros.disponivel) pdfParams.set("disponivel", "1");
+  const pdfParams = paramsFiltros();
 
   return (
     <div className="space-y-6">
-      <form method="get" className="bg-cartao rounded-xl border border-zinc-300 p-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
-        <label className="grid gap-1 text-sm">
+      <form method="get" className="bg-cartao rounded-xl border border-zinc-300 p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto] lg:items-end">
+        <label className="grid gap-1 text-sm sm:col-span-2 lg:col-span-1">
           <span className="font-medium">Buscar</span>
           <input
             type="search"
@@ -61,6 +65,17 @@ export default async function Home(props: PageProps<"/">) {
             placeholder="Peça, código ou modelo (ex.: porta azera)"
             className="rounded-md border border-zinc-300 px-3 py-2"
           />
+        </label>
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">Categoria</span>
+          <select name="categoria" defaultValue={filtros.categoria ?? ""} className="rounded-md border border-zinc-300 px-3 py-2">
+            <option value="">Todas</option>
+            {categorias.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Marca</span>
@@ -111,6 +126,9 @@ export default async function Home(props: PageProps<"/">) {
                 )}
               </div>
               <div className="p-3 space-y-1">
+                {p.categoria && (
+                  <p className="text-[11px] uppercase tracking-wide text-zinc-500 font-medium">{p.categoria}</p>
+                )}
                 <p className="font-medium leading-snug line-clamp-2">{p.nome}</p>
                 <p className="text-xs text-zinc-500">
                   Cód. {p.codigo}

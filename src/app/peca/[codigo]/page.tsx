@@ -67,6 +67,12 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
           )}
 
           <dl className="bg-cartao rounded-xl border border-zinc-300 divide-y divide-zinc-300 text-sm">
+            {peca.categoria && (
+              <div className="flex justify-between gap-4 px-4 py-3">
+                <dt className="text-zinc-500">Categoria</dt>
+                <dd className="font-medium text-right">{peca.categoria}</dd>
+              </div>
+            )}
             {peca.marca && (
               <div className="flex justify-between gap-4 px-4 py-3">
                 <dt className="text-zinc-500">Marca</dt>
