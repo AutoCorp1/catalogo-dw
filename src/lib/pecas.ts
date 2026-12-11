@@ -263,3 +263,55 @@ export const MONTADORAS_COMUNS = [
   "Honda", "Hyundai", "JAC", "Jeep", "Kia", "Land Rover", "Mercedes-Benz", "Mitsubishi", "Nissan",
   "Peugeot", "Ram", "Renault", "Subaru", "Suzuki", "Toyota", "Troller", "Volkswagen", "Volvo",
 ];
+
+const ehAno = (p: string) => /^\d{4}$/.test(p) && anoValido(p) != null;
+
+/**
+ * Quando a busca não acha nada: tenta de novo tirando um filtro por vez
+ * (ano → só com estoque → fabricante → modelo → montadora → categoria).
+ * Se ainda não achar e houver texto, faz busca aproximada (tolera erro de digitação).
+ */
+export async function buscarParecidas(
+  supabase: SupabaseClient,
+  f: Filtros,
+  limite = 8,
+): Promise<{ pecas: Peca[]; ignorados: string[]; aproximada: boolean } | null> {
+  const palavras = (f.q ?? "").split(/\s+/).filter(Boolean);
+  const anoNoTexto = palavras.find(ehAno);
+  const ano = f.ano ?? (anoNoTexto ? Number(anoNoTexto) : undefined);
+
+  const passos: { rotulo: string; tira: (x: Filtros) => Filtros }[] = [];
+  if (ano) {
+    passos.push({
+      rotulo: `ano ${ano}`,
+      tira: (x) => ({ ...x, ano: undefined, q: palavras.filter((p) => !ehAno(p)).join(" ") || undefined }),
+    });
+  }
+  if (f.disponivel) passos.push({ rotulo: "só com estoque", tira: (x) => ({ ...x, disponivel: false }) });
+  if (f.fabricante) passos.push({ rotulo: `fabricante ${f.fabricante}`, tira: (x) => ({ ...x, fabricante: undefined }) });
+  if (f.modelo) passos.push({ rotulo: `modelo ${f.modelo}`, tira: (x) => ({ ...x, modelo: undefined }) });
+  if (f.montadora) passos.push({ rotulo: `montadora ${f.montadora}`, tira: (x) => ({ ...x, montadora: undefined }) });
+  if (f.categoria) passos.push({ rotulo: `categoria ${f.categoria}`, tira: (x) => ({ ...x, categoria: undefined }) });
+
+  let atual = f;
+  const ignorados: string[] = [];
+  for (const passo of passos) {
+    atual = passo.tira(atual);
+    ignorados.push(passo.rotulo);
+    const { data } = await consultaPecas(supabase, atual).limit(limite);
+    if (data?.length) {
+      return { pecas: (data as unknown as Peca[]).map(arrumaPeca), ignorados, aproximada: false };
+    }
+  }
+
+  const texto = palavras.filter((p) => !ehAno(p)).join(" ");
+  if (!texto) return null;
+  const { data: notas } = await supabase.rpc("pecas_parecidas", { termo: texto, limite });
+  const ids = ((notas ?? []) as { id: string }[]).map((n) => n.id);
+  if (!ids.length) return null;
+  const { data } = await supabase.from("pecas").select(COLUNAS).in("id", ids);
+  const pecas = ((data ?? []) as unknown as Peca[])
+    .map(arrumaPeca)
+    .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  return pecas.length ? { pecas, ignorados, aproximada: true } : null;
+}

@@ -8,6 +8,7 @@ import {
   POR_PAGINA,
   type Peca,
   arrumaPeca,
+  buscarParecidas,
   consultaPecas,
   formataPreco,
   fotoUrl,
@@ -36,6 +37,8 @@ export default async function Home(props: PageProps<"/">) {
     listarVeiculos(supabase),
   ]);
   const pecas = ((data ?? []) as unknown as Peca[]).map(arrumaPeca);
+  // Nada encontrado: procura as mais parecidas.
+  const parecidas = !error && (count ?? 0) === 0 ? await buscarParecidas(supabase, filtros) : null;
 
   const whats = temWhatsApp();
   const admin = await getAdmin();
@@ -124,74 +127,40 @@ export default async function Home(props: PageProps<"/">) {
 
       {error && <p className="text-red-700">Não foi possível carregar o catálogo agora. Tente de novo em instantes.</p>}
 
-      <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {pecas.map((p) => (
-          <li key={p.id} className="flex flex-col bg-cartao rounded-xl border border-zinc-300 overflow-hidden hover:shadow-md transition-shadow">
-            <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
-              <div className="relative aspect-square bg-vazio">
-                {p.fotos[0] ? (
-                  <Image
-                    src={fotoUrl(p.fotos[0], true)}
-                    alt={p.nome}
-                    fill
-                    sizes="(max-width: 768px) 50vw, 25vw"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="absolute inset-0 grid place-items-center text-xs text-zinc-400">Sem foto</div>
-                )}
-              </div>
-              <div className="p-3 space-y-1">
-                {p.categoria && (
-                  <p className="text-[11px] uppercase tracking-wide text-zinc-500 font-medium">{p.categoria}</p>
-                )}
-                <p className="font-medium leading-snug line-clamp-2">{p.nome}</p>
-                <p className="text-xs text-zinc-500">
-                  Cód. {p.codigo}
-                  {p.fabricante ? ` · ${p.fabricante}` : ""}
-                </p>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
-                  <span className="font-semibold">{formataPreco(p.preco) ?? "Consulte"}</span>
-                  <span className={`text-xs ${p.estoque > 0 ? "text-green-700" : "text-zinc-500"}`}>
-                    {textoEstoque(p.estoque)}
-                  </span>
-                </div>
-              </div>
-            </Link>
-            <Link
-              href={`/peca/${encodeURIComponent(p.codigo)}`}
-              className="mx-3 mb-2 rounded-md border border-zinc-400 py-2 text-center text-xs sm:text-sm font-medium text-zinc-800 hover:bg-vazio"
-            >
-              Ver mais informações
-            </Link>
-            {whats && (
-              <a
-                href={linkWhatsApp(mensagemPeca(p, `${base}/peca/${encodeURIComponent(p.codigo)}`))}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-md bg-[#1fa855] hover:bg-[#178a45] text-white text-sm font-medium px-2 py-2 text-center leading-tight"
-              >
-                <IconeWhatsApp className="h-4 w-4" />
-                <span className="text-xs sm:text-sm">
-                  Tenho interesse /<br />
-                  Tirar dúvidas
-                </span>
-              </a>
-            )}
-            {admin && (
-              <Link
-                href={`/admin/pecas/${p.id}`}
-                className="mx-3 mb-3 -mt-1 rounded-md border border-zinc-400 py-1.5 text-center text-xs font-medium text-zinc-700 hover:bg-vazio"
-              >
-                ✎ Editar
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+      {pecas.length > 0 && (
+        <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {pecas.map((p) => (
+            <Cartao key={p.id} p={p} whats={whats} base={base} admin={!!admin} />
+          ))}
+        </ul>
+      )}
 
       {!error && total === 0 && (
-        <p className="text-center text-zinc-500 py-10">Nenhuma peça encontrada. Tente outra palavra ou limpe os filtros.</p>
+        <div className="space-y-4">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p className="font-medium">Não encontramos peças com essas informações.</p>
+            {parecidas ? (
+              <p>
+                {parecidas.aproximada
+                  ? "Veja abaixo as mais parecidas com o que foi digitado."
+                  : `Veja abaixo o que encontramos sem: ${parecidas.ignorados.join(", ")}.`}{" "}
+                Se não for nenhuma delas, chame no WhatsApp que a gente procura para você.
+              </p>
+            ) : (
+              <p>Tente outra palavra, limpe os filtros ou chame no WhatsApp que a gente procura para você.</p>
+            )}
+          </div>
+          {parecidas && (
+            <>
+              <h2 className="text-sm font-semibold text-zinc-600 uppercase tracking-wide">Mais parecidas</h2>
+              <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                {parecidas.pecas.map((p) => (
+                  <Cartao key={p.id} p={p} whats={whats} base={base} admin={!!admin} />
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       )}
 
       {paginas > 1 && (
@@ -212,5 +181,71 @@ export default async function Home(props: PageProps<"/">) {
         </nav>
       )}
     </div>
+  );
+}
+
+function Cartao({ p, whats, base, admin }: { p: Peca; whats: boolean; base: string; admin: boolean }) {
+  return (
+      <li className="flex flex-col bg-cartao rounded-xl border border-zinc-300 overflow-hidden hover:shadow-md transition-shadow">
+        <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
+          <div className="relative aspect-square bg-vazio">
+            {p.fotos[0] ? (
+              <Image
+                src={fotoUrl(p.fotos[0], true)}
+                alt={p.nome}
+                fill
+                sizes="(max-width: 768px) 50vw, 25vw"
+                className="object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 grid place-items-center text-xs text-zinc-400">Sem foto</div>
+            )}
+          </div>
+          <div className="p-3 space-y-1">
+            {p.categoria && (
+              <p className="text-[11px] uppercase tracking-wide text-zinc-500 font-medium">{p.categoria}</p>
+            )}
+            <p className="font-medium leading-snug line-clamp-2">{p.nome}</p>
+            <p className="text-xs text-zinc-500">
+              Cód. {p.codigo}
+              {p.fabricante ? ` · ${p.fabricante}` : ""}
+            </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
+              <span className="font-semibold">{formataPreco(p.preco) ?? "Consulte"}</span>
+              <span className={`text-xs ${p.estoque > 0 ? "text-green-700" : "text-zinc-500"}`}>
+                {textoEstoque(p.estoque)}
+              </span>
+            </div>
+          </div>
+        </Link>
+        <Link
+          href={`/peca/${encodeURIComponent(p.codigo)}`}
+          className="mx-3 mb-2 rounded-md border border-zinc-400 py-2 text-center text-xs sm:text-sm font-medium text-zinc-800 hover:bg-vazio"
+        >
+          Ver mais informações
+        </Link>
+        {whats && (
+          <a
+            href={linkWhatsApp(mensagemPeca(p, `${base}/peca/${encodeURIComponent(p.codigo)}`))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-md bg-[#1fa855] hover:bg-[#178a45] text-white text-sm font-medium px-2 py-2 text-center leading-tight"
+          >
+            <IconeWhatsApp className="h-4 w-4" />
+            <span className="text-xs sm:text-sm">
+              Tenho interesse /<br />
+              Tirar dúvidas
+            </span>
+          </a>
+        )}
+        {admin && (
+          <Link
+            href={`/admin/pecas/${p.id}`}
+            className="mx-3 mb-3 -mt-1 rounded-md border border-zinc-400 py-1.5 text-center text-xs font-medium text-zinc-700 hover:bg-vazio"
+          >
+            ✎ Editar
+          </Link>
+        )}
+      </li>
   );
 }
