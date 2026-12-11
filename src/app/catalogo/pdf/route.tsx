@@ -48,7 +48,7 @@ function descricaoFiltros(f: Filtros) {
   return partes.length ? partes.join(" · ") : "Todas as peças";
 }
 
-function Catalogo({ pecas, filtros }: { pecas: Peca[]; filtros: Filtros }) {
+function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros; origem: string }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const whats = temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
 
@@ -74,7 +74,7 @@ function Catalogo({ pecas, filtros }: { pecas: Peca[]; filtros: Filtros }) {
               <View style={s.cardInterno}>
                 {p.fotos[0] ? (
                   // eslint-disable-next-line jsx-a11y/alt-text
-                  <Image src={fotoUrl(p.fotos[0], true)} style={s.foto} />
+                  <Image src={new URL(fotoUrl(p.fotos[0], true), origem).toString()} style={s.foto} />
                 ) : (
                   <View style={s.semFoto}>
                     <Text style={{ fontSize: 7, color: "#a1a1aa" }}>Sem foto</Text>
@@ -130,7 +130,7 @@ export async function GET(request: Request) {
   const { pecas, erro } = await pesquisar(supabase, filtros, { limite: 1000 });
   if (erro) return new Response("Não foi possível gerar o catálogo agora.", { status: 500 });
 
-  const pdf = await renderToBuffer(<Catalogo pecas={pecas} filtros={filtros} />);
+  const pdf = await renderToBuffer(<Catalogo pecas={pecas} filtros={filtros} origem={url.origin} />);
   const nome = `catalogo-dw-autopecas-${new Date().toISOString().slice(0, 10)}.pdf`;
 
   return new Response(new Uint8Array(pdf), {

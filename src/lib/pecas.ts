@@ -146,6 +146,8 @@ export function resumoAplicacoes(aplicacoes: Aplicacao[], max = 2) {
 
 /** URL pública da foto. `thumb` usa a versão pequena gerada no envio. */
 export function fotoUrl(caminho: string, thumb = false) {
+  // Imagens que ficam no próprio site (ex.: /exemplos/EX-01.jpg).
+  if (caminho.startsWith("/")) return caminho;
   const p = thumb ? caminho.replace(/^fotos\//, "thumbs/") : caminho;
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${p}`;
 }
