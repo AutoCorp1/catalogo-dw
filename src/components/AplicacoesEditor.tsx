@@ -1,24 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type Aplicacao, MAX_APLICACOES, MONTADORAS_COMUNS, listaAnos, normaliza } from "@/lib/pecas";
+import { APELIDOS_MONTADORA, type Aplicacao, MAX_APLICACOES, MONTADORAS_COMUNS, listaAnos, normaliza } from "@/lib/pecas";
 
 const OUTRA = "__outra__";
 const ANOS = listaAnos();
-
-/** Siglas e nomes curtos que as pessoas digitam. */
-const APELIDOS: Record<string, string> = {
-  vw: "volkswagen",
-  volks: "volkswagen",
-  gm: "chevrolet",
-  chevy: "chevrolet",
-  mercedes: "mercedes-benz",
-  "mercedes benz": "mercedes-benz",
-  mb: "mercedes-benz",
-  citroen: "citroen",
-  caoa: "caoa chery",
-  "land-rover": "land rover",
-};
 
 type Linha = { chave: number; outra: boolean; montadora: string; modelo: string; ano_de: string; ano_ate: string; motor: string };
 
@@ -80,7 +66,7 @@ export default function AplicacoesEditor({
   /** A montadora já existe? Compara sem acento/maiúscula e entende siglas (vw, gm…). */
   const existente = (texto: string) => {
     const n = normaliza(texto);
-    const alvo = APELIDOS[n] ?? n;
+    const alvo = APELIDOS_MONTADORA[n] ?? n;
     return montadoras.find((m) => normaliza(m) === alvo);
   };
 
@@ -88,7 +74,7 @@ export default function AplicacoesEditor({
   const parecidas = (texto: string) => {
     const n = normaliza(texto);
     if (n.length < 2) return [];
-    const apelido = APELIDOS[n];
+    const apelido = APELIDOS_MONTADORA[n];
     return montadoras
       .filter((m) => {
         const x = normaliza(m);

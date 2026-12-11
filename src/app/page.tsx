@@ -1,23 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import FiltroVeiculo from "@/components/FiltroVeiculo";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
 import { createClient, getAdmin } from "@/lib/supabase/server";
 import {
+  type Filtros,
   POR_PAGINA,
-  type Peca,
-  arrumaPeca,
+  type PecaAchada,
   buscarParecidas,
-  consultaPecas,
+  filtrosAtivos,
   formataPreco,
   fotoUrl,
+  interpretarBusca,
   lerFiltros,
   linkWhatsApp,
   listarValores,
   listarVeiculos,
   mensagemPeca,
   paramsFiltros,
+  pesquisar,
   temWhatsApp,
   textoEstoque,
   urlBase,
@@ -25,25 +28,46 @@ import {
 
 export default async function Home(props: PageProps<"/">) {
   const sp = await props.searchParams;
-  const filtros = lerFiltros(sp);
   const pagina = Math.max(1, Number(Array.isArray(sp.p) ? sp.p[0] : sp.p) || 1);
-  const inicio = (pagina - 1) * POR_PAGINA;
 
   const supabase = await createClient();
-  const [{ data, count, error }, categorias, fabricantes, veiculos] = await Promise.all([
-    consultaPecas(supabase, filtros, { contar: true }).range(inicio, inicio + POR_PAGINA - 1),
+  const [categorias, fabricantes, veiculos] = await Promise.all([
     listarValores(supabase, "categoria"),
     listarValores(supabase, "fabricante"),
     listarVeiculos(supabase),
   ]);
-  const pecas = ((data ?? []) as unknown as Peca[]).map(arrumaPeca);
-  // Nada encontrado: procura as mais parecidas.
-  const parecidas = !error && (count ?? 0) === 0 ? await buscarParecidas(supabase, filtros) : null;
 
+  // Palavras conhecidas digitadas na busca viram filtro (etiqueta) e a URL é reescrita.
+  const lidos = lerFiltros(sp);
+  const { filtros, mudou } = interpretarBusca(lidos, {
+    categorias,
+    fabricantes,
+    montadoras: veiculos.montadoras,
+    modelosPorMontadora: veiculos.modelosPorMontadora,
+  });
+  if (mudou) {
+    const s = paramsFiltros(filtros).toString();
+    redirect(s ? `/?${s}` : "/");
+  }
+
+  const { pecas, total, erro: error } = await pesquisar(supabase, filtros, {
+    limite: POR_PAGINA,
+    pular: (pagina - 1) * POR_PAGINA,
+  });
+  // Nada encontrado: avisa e procura as mais parecidas.
+  const parecidas = !error && total === 0 && pagina === 1 ? await buscarParecidas(supabase, filtros) : null;
+
+  const linkSem = (campo: keyof Filtros) => {
+    const s = paramsFiltros({ ...filtros, [campo]: campo === "disponivel" ? false : undefined }).toString();
+    return s ? `/?${s}` : "/";
+  };
+  const etiquetas = [
+    ...(filtros.q ? [{ campo: "q" as keyof Filtros, rotulo: `“${filtros.q}”` }] : []),
+    ...filtrosAtivos(filtros).reverse(),
+  ];
   const whats = temWhatsApp();
   const admin = await getAdmin();
   const base = urlBase(await headers());
-  const total = count ?? 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
   const linkPagina = (p: number) => {
@@ -125,6 +149,26 @@ export default async function Home(props: PageProps<"/">) {
         </a>
       </div>
 
+      {etiquetas.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-zinc-600">Filtrando por:</span>
+          {etiquetas.map((e) => (
+            <Link
+              key={e.campo}
+              href={linkSem(e.campo)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-400 bg-campo px-3 py-1 hover:bg-vazio"
+              title="Tirar este filtro"
+            >
+              {e.rotulo} <span aria-hidden className="text-zinc-500">✕</span>
+              <span className="sr-only">tirar filtro</span>
+            </Link>
+          ))}
+          <Link href="/" className="text-zinc-600 underline hover:text-zinc-900">
+            Limpar tudo
+          </Link>
+        </div>
+      )}
+
       {error && <p className="text-red-700">Não foi possível carregar o catálogo agora. Tente de novo em instantes.</p>}
 
       {pecas.length > 0 && (
@@ -141,9 +185,7 @@ export default async function Home(props: PageProps<"/">) {
             <p className="font-medium">Não encontramos peças com essas informações.</p>
             {parecidas ? (
               <p>
-                {parecidas.aproximada
-                  ? "Veja abaixo as mais parecidas com o que foi digitado."
-                  : `Veja abaixo o que encontramos sem: ${parecidas.ignorados.join(", ")}.`}{" "}
+                {`Nada combina com: ${parecidas.ignorados.join(" + ")}. Veja abaixo as mais parecidas.`}{" "}
                 Se não for nenhuma delas, chame no WhatsApp que a gente procura para você.
               </p>
             ) : (
@@ -184,7 +226,7 @@ export default async function Home(props: PageProps<"/">) {
   );
 }
 
-function Cartao({ p, whats, base, admin }: { p: Peca; whats: boolean; base: string; admin: boolean }) {
+function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base: string; admin: boolean }) {
   return (
       <li className="flex flex-col bg-cartao rounded-xl border border-zinc-300 overflow-hidden hover:shadow-md transition-shadow">
         <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
@@ -216,6 +258,9 @@ function Cartao({ p, whats, base, admin }: { p: Peca; whats: boolean; base: stri
                 {textoEstoque(p.estoque)}
               </span>
             </div>
+            {p.faltando.length > 0 && (
+              <p className="text-[11px] text-zinc-500 italic">Não menciona: {p.faltando.join(", ")}</p>
+            )}
           </div>
         </Link>
         <Link

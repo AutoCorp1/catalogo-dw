@@ -85,47 +85,6 @@ export function paramsFiltros(f: Filtros) {
   return params;
 }
 
-/** Monta a consulta de peças com busca e filtros. */
-export function consultaPecas(supabase: SupabaseClient, f: Filtros, opcoes?: { contar?: boolean }) {
-  // Um ano escrito na busca ("onix 2016") vira filtro de ano.
-  const palavras = normaliza(f.q ?? "").split(/\s+/).filter(Boolean).slice(0, 6);
-  let ano = f.ano;
-  const texto = palavras.filter((p) => {
-    if (!ano && /^\d{4}$/.test(p) && anoValido(p)) {
-      ano = Number(p);
-      return false;
-    }
-    return true;
-  });
-
-  // `f` (aplicacoes!inner) só serve para filtrar: montadora, modelo e ano valem para a MESMA aplicação.
-  const filtraVeiculo = Boolean(f.montadora || f.modelo || ano);
-  const colunas = filtraVeiculo ? `${COLUNAS},f:aplicacoes!inner()` : COLUNAS;
-
-  let query = supabase
-    .from("pecas")
-    .select(colunas, opcoes?.contar ? { count: "exact" } : undefined)
-    .eq("ativo", true);
-
-  // Cada palavra precisa aparecer em algum campo (nome, código, categoria, fabricante, descrição ou aplicações).
-  for (const palavra of texto) {
-    const seguro = palavra.replace(/[%_\\]/g, (c) => `\\${c}`);
-    query = query.ilike("busca", `%${seguro}%`);
-  }
-  if (f.categoria) query = query.eq("categoria", f.categoria);
-  if (f.fabricante) query = query.eq("fabricante", f.fabricante);
-  if (f.montadora) query = query.eq("f.montadora", f.montadora);
-  if (f.modelo) query = query.eq("f.modelo", f.modelo);
-  if (ano) {
-    query = query.or(`and(or(ano_de.is.null,ano_de.lte.${ano}),or(ano_ate.is.null,ano_ate.gte.${ano}))`, {
-      referencedTable: "f",
-    });
-  }
-  if (f.disponivel) query = query.gt("estoque", 0);
-
-  return query.order("nome").order("codigo");
-}
-
 /** Ajusta o que vem do banco: aplicações em ordem. */
 export function arrumaPeca<T extends { aplicacoes?: Aplicacao[] | null }>(p: T): T & { aplicacoes: Aplicacao[] } {
   const aplicacoes = [...(p.aplicacoes ?? [])].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
@@ -264,54 +223,197 @@ export const MONTADORAS_COMUNS = [
   "Peugeot", "Ram", "Renault", "Subaru", "Suzuki", "Toyota", "Troller", "Volkswagen", "Volvo",
 ];
 
+/** Siglas e nomes curtos de montadoras que as pessoas digitam (já sem acento/maiúscula). */
+export const APELIDOS_MONTADORA: Record<string, string> = {
+  vw: "volkswagen",
+  volks: "volkswagen",
+  gm: "chevrolet",
+  chevy: "chevrolet",
+  mercedes: "mercedes-benz",
+  "mercedes benz": "mercedes-benz",
+  mb: "mercedes-benz",
+  caoa: "caoa chery",
+  "land-rover": "land rover",
+};
+
 const ehAno = (p: string) => /^\d{4}$/.test(p) && anoValido(p) != null;
 
+/** Palavras que não ajudam a achar peça. */
+const PALAVRAS_VAZIAS = new Set(["de", "da", "do", "das", "dos", "para", "pra", "pro", "com", "e", "a", "o", "p/", "c/", "no", "na"]);
+
+/** O que o catálogo já conhece (para reconhecer palavras digitadas). */
+export type Conhecidos = {
+  categorias: string[];
+  fabricantes: string[];
+  montadoras: string[];
+  modelosPorMontadora: Record<string, string[]>;
+};
+
 /**
- * Quando a busca não acha nada: tenta de novo tirando um filtro por vez
- * (ano → só com estoque → fabricante → modelo → montadora → categoria).
- * Se ainda não achar e houver texto, faz busca aproximada (tolera erro de digitação).
+ * Lê o texto da busca: palavras conhecidas (ano, montadora, modelo, categoria, fabricante)
+ * viram filtro e SUBSTITUEM o que estava na lista (a última ação vale).
+ * O resto continua como texto livre, que só ordena o resultado.
+ */
+export function interpretarBusca(f: Filtros, k: Conhecidos): { filtros: Filtros; mudou: boolean } {
+  const originais = (f.q ?? "").split(/\s+/).filter(Boolean);
+  if (!originais.length) return { filtros: f, mudou: false };
+  const norm = originais.map(normaliza);
+
+  const mapa = (valores: string[]) => new Map(valores.map((v) => [normaliza(v), v]));
+  const categorias = mapa(k.categorias);
+  const fabricantes = mapa(k.fabricantes);
+  const montadoras = mapa(k.montadoras);
+  const modelos = mapa(Object.values(k.modelosPorMontadora).flat());
+  const acha = (m: Map<string, string>, t: string) =>
+    m.get(t) ?? (t.length > 3 && t.endsWith("s") ? m.get(t.slice(0, -1)) : undefined); // plural simples
+
+  const novo: Filtros = { ...f };
+  const sobra: string[] = [];
+  let mudou = false;
+  let montadoraDoTexto = false;
+  let modeloDoTexto = false;
+
+  for (let i = 0; i < norm.length; ) {
+    let usou = 0;
+    for (let n = Math.min(3, norm.length - i); n >= 1 && !usou; n--) {
+      const t = norm.slice(i, i + n).join(" ");
+      if (n === 1 && ehAno(t)) {
+        novo.ano = Number(t);
+        usou = 1;
+        break;
+      }
+      const montadora = acha(montadoras, APELIDOS_MONTADORA[t] ?? t);
+      if (montadora) {
+        novo.montadora = montadora;
+        montadoraDoTexto = true;
+        usou = n;
+        break;
+      }
+      const modelo = acha(modelos, t);
+      if (modelo) {
+        novo.modelo = modelo;
+        modeloDoTexto = true;
+        usou = n;
+        break;
+      }
+      const categoria = acha(categorias, t);
+      if (categoria) {
+        novo.categoria = categoria;
+        usou = n;
+        break;
+      }
+      const fabricante = acha(fabricantes, t);
+      if (fabricante) {
+        novo.fabricante = fabricante;
+        usou = n;
+        break;
+      }
+    }
+    if (usou) {
+      mudou = true;
+      i += usou;
+    } else {
+      sobra.push(originais[i]);
+      i += 1;
+    }
+  }
+
+  // Modelo e montadora precisam combinar. Se não combinam, vale o que veio do texto (a última ação).
+  if (novo.modelo) {
+    const donas = Object.entries(k.modelosPorMontadora)
+      .filter(([, ms]) => ms.includes(novo.modelo!))
+      .map(([m]) => m);
+    const unica = donas.length === 1 ? donas[0] : undefined;
+    if (!novo.montadora) novo.montadora = unica;
+    else if (!donas.includes(novo.montadora)) {
+      if (montadoraDoTexto && !modeloDoTexto) novo.modelo = undefined;
+      else novo.montadora = unica;
+    }
+  }
+
+  novo.q = sobra.join(" ") || undefined;
+  return { filtros: novo, mudou };
+}
+
+/** Palavras livres da busca, prontas para o banco (sem acento, sem anos, sem palavras vazias). */
+export function palavrasLivres(q?: string) {
+  return [...new Set(normaliza(q ?? "").split(/\s+/))]
+    .filter((p) => p && !ehAno(p) && !PALAVRAS_VAZIAS.has(p))
+    .slice(0, 8);
+}
+
+export type PecaAchada = Peca & { faltando: string[] };
+
+/** Busca do catálogo: filtros cortam, palavras ordenam. */
+export async function pesquisar(
+  supabase: SupabaseClient,
+  f: Filtros,
+  opcoes?: { limite?: number; pular?: number },
+): Promise<{ pecas: PecaAchada[]; total: number; erro: boolean }> {
+  const { data, error } = await supabase.rpc("buscar_pecas", {
+    palavras: palavrasLivres(f.q),
+    f_categoria: f.categoria ?? null,
+    f_fabricante: f.fabricante ?? null,
+    f_montadora: f.montadora ?? null,
+    f_modelo: f.modelo ?? null,
+    f_ano: f.ano ?? null,
+    f_disponivel: !!f.disponivel,
+    limite: opcoes?.limite ?? POR_PAGINA,
+    pular: opcoes?.pular ?? 0,
+  });
+  if (error) return { pecas: [], total: 0, erro: true };
+  const linhas = (data ?? []) as { id: string; faltando: string[]; total: number }[];
+  if (!linhas.length) return { pecas: [], total: 0, erro: false };
+
+  const ids = linhas.map((l) => l.id);
+  const { data: pecas, error: erro2 } = await supabase.from("pecas").select(COLUNAS).in("id", ids);
+  if (erro2) return { pecas: [], total: 0, erro: true };
+  const porId = new Map(((pecas ?? []) as unknown as Peca[]).map((p) => [p.id, arrumaPeca(p)]));
+  return {
+    pecas: linhas.filter((l) => porId.has(l.id)).map((l) => ({ ...porId.get(l.id)!, faltando: l.faltando ?? [] })),
+    total: Number(linhas[0].total),
+    erro: false,
+  };
+}
+
+/** Filtros ativos com rótulo, na ordem em que são afrouxados quando nada é encontrado. */
+export function filtrosAtivos(f: Filtros): { campo: keyof Filtros; rotulo: string }[] {
+  const lista: { campo: keyof Filtros; rotulo: string }[] = [];
+  if (f.ano) lista.push({ campo: "ano", rotulo: `Ano ${f.ano}` });
+  if (f.disponivel) lista.push({ campo: "disponivel", rotulo: "Só com estoque" });
+  if (f.fabricante) lista.push({ campo: "fabricante", rotulo: f.fabricante });
+  if (f.modelo) lista.push({ campo: "modelo", rotulo: f.modelo });
+  if (f.montadora) lista.push({ campo: "montadora", rotulo: f.montadora });
+  if (f.categoria) lista.push({ campo: "categoria", rotulo: f.categoria });
+  return lista;
+}
+
+/**
+ * Quando nada é encontrado: tira um filtro por vez (ano → estoque → fabricante → modelo → montadora → categoria)
+ * até achar algo. Se ainda assim não achar e houver texto, faz busca aproximada só pelo texto.
  */
 export async function buscarParecidas(
   supabase: SupabaseClient,
   f: Filtros,
   limite = 8,
-): Promise<{ pecas: Peca[]; ignorados: string[]; aproximada: boolean } | null> {
-  const palavras = (f.q ?? "").split(/\s+/).filter(Boolean);
-  const anoNoTexto = palavras.find(ehAno);
-  const ano = f.ano ?? (anoNoTexto ? Number(anoNoTexto) : undefined);
-
-  const passos: { rotulo: string; tira: (x: Filtros) => Filtros }[] = [];
-  if (ano) {
-    passos.push({
-      rotulo: `ano ${ano}`,
-      tira: (x) => ({ ...x, ano: undefined, q: palavras.filter((p) => !ehAno(p)).join(" ") || undefined }),
-    });
-  }
-  if (f.disponivel) passos.push({ rotulo: "só com estoque", tira: (x) => ({ ...x, disponivel: false }) });
-  if (f.fabricante) passos.push({ rotulo: `fabricante ${f.fabricante}`, tira: (x) => ({ ...x, fabricante: undefined }) });
-  if (f.modelo) passos.push({ rotulo: `modelo ${f.modelo}`, tira: (x) => ({ ...x, modelo: undefined }) });
-  if (f.montadora) passos.push({ rotulo: `montadora ${f.montadora}`, tira: (x) => ({ ...x, montadora: undefined }) });
-  if (f.categoria) passos.push({ rotulo: `categoria ${f.categoria}`, tira: (x) => ({ ...x, categoria: undefined }) });
-
-  let atual = f;
+): Promise<{ pecas: PecaAchada[]; ignorados: string[] } | null> {
+  let atual: Filtros = { ...f };
   const ignorados: string[] = [];
-  for (const passo of passos) {
-    atual = passo.tira(atual);
-    ignorados.push(passo.rotulo);
-    const { data } = await consultaPecas(supabase, atual).limit(limite);
-    if (data?.length) {
-      return { pecas: (data as unknown as Peca[]).map(arrumaPeca), ignorados, aproximada: false };
-    }
+  for (const { campo, rotulo } of filtrosAtivos(f)) {
+    atual = { ...atual, [campo]: campo === "disponivel" ? false : undefined };
+    ignorados.push(rotulo);
+    const r = await pesquisar(supabase, atual, { limite });
+    if (r.pecas.length) return { pecas: r.pecas, ignorados };
   }
 
-  const texto = palavras.filter((p) => !ehAno(p)).join(" ");
+  const texto = palavrasLivres(f.q).join(" ");
   if (!texto) return null;
   const { data: notas } = await supabase.rpc("pecas_parecidas", { termo: texto, limite });
   const ids = ((notas ?? []) as { id: string }[]).map((n) => n.id);
   if (!ids.length) return null;
   const { data } = await supabase.from("pecas").select(COLUNAS).in("id", ids);
   const pecas = ((data ?? []) as unknown as Peca[])
-    .map(arrumaPeca)
+    .map((p) => ({ ...arrumaPeca(p), faltando: [] }))
     .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-  return pecas.length ? { pecas, ignorados, aproximada: true } : null;
+  return pecas.length ? { pecas, ignorados: [...ignorados, `"${f.q}"`] } : null;
 }

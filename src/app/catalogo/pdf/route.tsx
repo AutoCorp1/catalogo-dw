@@ -3,11 +3,13 @@ import { createClient } from "@/lib/supabase/server";
 import {
   type Filtros,
   type Peca,
-  arrumaPeca,
-  consultaPecas,
   formataPreco,
   fotoUrl,
+  interpretarBusca,
   lerFiltros,
+  listarValores,
+  listarVeiculos,
+  pesquisar,
   nomeContato,
   resumoAplicacoes,
   temWhatsApp,
@@ -107,13 +109,24 @@ function Catalogo({ pecas, filtros }: { pecas: Peca[]; filtros: Filtros }) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const filtros = lerFiltros(Object.fromEntries(url.searchParams));
+  const lidos = lerFiltros(Object.fromEntries(url.searchParams));
 
   const supabase = await createClient();
-  const { data, error } = await consultaPecas(supabase, filtros).limit(1000);
-  if (error) return new Response("Não foi possível gerar o catálogo agora.", { status: 500 });
+  const [categorias, fabricantes, veiculos] = await Promise.all([
+    listarValores(supabase, "categoria"),
+    listarValores(supabase, "fabricante"),
+    listarVeiculos(supabase),
+  ]);
+  const { filtros } = interpretarBusca(lidos, {
+    categorias,
+    fabricantes,
+    montadoras: veiculos.montadoras,
+    modelosPorMontadora: veiculos.modelosPorMontadora,
+  });
+  const { pecas, erro } = await pesquisar(supabase, filtros, { limite: 1000 });
+  if (erro) return new Response("Não foi possível gerar o catálogo agora.", { status: 500 });
 
-  const pdf = await renderToBuffer(<Catalogo pecas={((data ?? []) as unknown as Peca[]).map(arrumaPeca)} filtros={filtros} />);
+  const pdf = await renderToBuffer(<Catalogo pecas={pecas} filtros={filtros} />);
   const nome = `catalogo-dw-autopecas-${new Date().toISOString().slice(0, 10)}.pdf`;
 
   return new Response(new Uint8Array(pdf), {
