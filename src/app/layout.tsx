@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist } from "next/font/google";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
+import { getAdmin } from "@/lib/supabase/server";
 import { MENSAGEM_GERAL, linkWhatsApp, nomeContato, temWhatsApp, whatsappFormatado } from "@/lib/pecas";
 import "./globals.css";
 
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
   description: "Catálogo de peças da DW Autopeças. Busque pela peça, código ou modelo e chame no WhatsApp.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // PDF do catálogo só aparece para funcionários logados.
+  const funcionario = await getAdmin();
+
   return (
     <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-fundo text-zinc-900">
@@ -43,12 +47,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   </span>
                 </a>
               )}
-              <a
-                href="/catalogo/pdf"
-                className="text-sm rounded-md border border-zinc-600 px-3 py-1.5 hover:bg-zinc-800"
-              >
-                PDF
-              </a>
+              {funcionario && (
+                <a
+                  href="/catalogo/pdf"
+                  className="text-sm rounded-md border border-zinc-600 px-3 py-1.5 hover:bg-zinc-800"
+                >
+                  PDF
+                </a>
+              )}
             </div>
           </div>
         </header>

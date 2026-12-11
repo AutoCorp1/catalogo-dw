@@ -17,6 +17,9 @@ export default async function PainelLayout({ children }: { children: React.React
           <Link href="/admin/pecas/nova" className="hover:underline">
             + Nova peça
           </Link>
+          <a href="/catalogo/pdf" className="hover:underline">
+            PDF do catálogo
+          </a>
         </nav>
         <form action={sair} className="flex items-center gap-3 text-sm text-zinc-600">
           <span>{admin.email}</span>

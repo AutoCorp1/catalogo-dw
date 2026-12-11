@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Renova a sessão do Supabase e barra /admin para quem não está logado.
+// Renova a sessão do Supabase e barra /admin e o PDF para quem não está logado.
 // A checagem de "é admin" fica nas páginas e no banco (RLS).
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -28,7 +28,8 @@ export async function proxy(request: NextRequest) {
   const logado = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
 
-  if (!logado && pathname.startsWith("/admin") && pathname !== "/admin/login") {
+  const restrito = (pathname.startsWith("/admin") && pathname !== "/admin/login") || pathname.startsWith("/catalogo/pdf");
+  if (!logado && restrito) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";
@@ -39,5 +40,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/catalogo/pdf"],
 };

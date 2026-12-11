@@ -144,9 +144,11 @@ export default async function Home(props: PageProps<"/">) {
         <span>
           {total} {total === 1 ? "peça encontrada" : "peças encontradas"}
         </span>
-        <a href={`/catalogo/pdf${pdfParams.size ? `?${pdfParams}` : ""}`} className="underline hover:text-zinc-900">
-          PDF desta busca
-        </a>
+        {admin && (
+          <a href={`/catalogo/pdf${pdfParams.size ? `?${pdfParams}` : ""}`} className="underline hover:text-zinc-900">
+            PDF desta busca
+          </a>
+        )}
       </div>
 
       {etiquetas.length > 0 && (

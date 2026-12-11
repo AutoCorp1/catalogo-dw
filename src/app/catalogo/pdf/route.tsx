@@ -1,5 +1,5 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAdmin } from "@/lib/supabase/server";
 import {
   type Filtros,
   type Peca,
@@ -108,6 +108,10 @@ function Catalogo({ pecas, filtros }: { pecas: Peca[]; filtros: Filtros }) {
 }
 
 export async function GET(request: Request) {
+  // PDF é só para funcionários (contas do admin).
+  if (!(await getAdmin())) {
+    return Response.redirect(new URL("/admin/login", request.url), 303);
+  }
   const url = new URL(request.url);
   const lidos = lerFiltros(Object.fromEntries(url.searchParams));
 
@@ -133,7 +137,7 @@ export async function GET(request: Request) {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="${nome}"`,
-      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
+      "Cache-Control": "private, no-store",
     },
   });
 }
