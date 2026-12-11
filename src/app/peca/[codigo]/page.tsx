@@ -67,15 +67,11 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
       <div className="grid gap-6 md:grid-cols-2">
         <Galeria fotos={peca.fotos.map((f) => fotoUrl(f))} alt={peca.nome} />
 
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <div>
             <h1 className="text-2xl font-bold leading-tight">{peca.nome}</h1>
             <p className="text-zinc-500 mt-1">Código {peca.codigo}</p>
           </div>
-
-          {peca.descricao && (
-            <p className="text-zinc-700 leading-relaxed whitespace-pre-line">{peca.descricao}</p>
-          )}
 
           <dl className="bg-cartao rounded-xl border border-zinc-300 divide-y divide-zinc-300 text-sm">
             {peca.categoria && (
@@ -116,6 +112,13 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
             <IconeWhatsApp className="h-6 w-6" />
             Tenho interesse / Tirar dúvidas
           </a>
+          )}
+
+          {peca.descricao && (
+            <section className="space-y-1">
+              <h2 className="text-sm font-semibold text-zinc-500 uppercase tracking-wide">Descrição</h2>
+              <p className="text-zinc-700 leading-relaxed whitespace-pre-line break-words">{peca.descricao}</p>
+            </section>
           )}
         </div>
       </div>
