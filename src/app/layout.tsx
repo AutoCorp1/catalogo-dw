@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist } from "next/font/google";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
+import SoPublico from "@/components/SoPublico";
 import { getUsuario } from "@/lib/supabase/server";
 import { sair } from "./admin/actions";
 import { MENSAGEM_GERAL, linkWhatsApp, nomeContato, temWhatsApp, whatsappFormatado } from "@/lib/pecas";
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <div className="flex flex-wrap items-center gap-2">
               {temWhatsApp() && (
+                <SoPublico>
                 <a
                   href={linkWhatsApp(MENSAGEM_GERAL)}
                   target="_blank"
@@ -47,6 +49,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     </span>
                   </span>
                 </a>
+                </SoPublico>
               )}
               {usuario ? (
                 <>

@@ -20,12 +20,7 @@ export default async function Admin(props: PageProps<"/admin">) {
   return (
     <div className="space-y-4">
       {salvo && <p className="rounded-md bg-green-50 border border-green-200 text-green-800 px-3 py-2 text-sm">Peça salva.</p>}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold">Peças cadastradas</h1>
-        <Link href="/admin/pecas/nova" className="rounded-md bg-green-700 hover:bg-green-800 text-white px-4 py-2 text-sm font-semibold">
-          + Cadastrar peça
-        </Link>
-      </div>
+      <h1 className="text-xl font-bold">Peças cadastradas</h1>
       <form method="get" className="flex gap-2">
         <input
           type="search"
