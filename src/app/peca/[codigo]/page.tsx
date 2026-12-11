@@ -11,7 +11,7 @@ import {
   type Peca,
   arrumaPeca,
   resumoAplicacoes,
-  textoAnos,
+  textoAplicacoesDescricao,
   formataPreco,
   fotoUrl,
   linkWhatsApp,
@@ -99,24 +99,6 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
             </div>
           </dl>
 
-          {peca.aplicacoes.length > 0 && (
-            <section className="space-y-2">
-              <h2 className="text-sm font-semibold text-zinc-500 uppercase tracking-wide">Serve em</h2>
-              <ul className="bg-cartao rounded-xl border border-zinc-300 divide-y divide-zinc-300 text-sm">
-                {peca.aplicacoes.map((a, i) => (
-                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-2.5">
-                    <span>
-                      <span className="text-zinc-500">{a.montadora}</span>{" "}
-                      <span className="font-medium">{a.modelo}</span>
-                      {a.motor && <span className="text-zinc-600"> · {a.motor}</span>}
-                    </span>
-                    <span className="text-zinc-600">{textoAnos(a) || "todos os anos"}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           {temWhatsApp() && (
           <a
             href={linkWhatsApp(mensagemPeca(peca, url))}
@@ -129,10 +111,12 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
           </a>
           )}
 
-          {peca.descricao && (
+          {(peca.descricao || peca.aplicacoes.length > 0) && (
             <section className="space-y-1">
               <h2 className="text-sm font-semibold text-zinc-500 uppercase tracking-wide">Descrição</h2>
-              <p className="text-zinc-700 leading-relaxed whitespace-pre-line break-words">{peca.descricao}</p>
+              <p className="text-zinc-700 leading-relaxed whitespace-pre-line break-words">
+                {[textoAplicacoesDescricao(peca.aplicacoes), peca.descricao].filter(Boolean).join("\n\n")}
+              </p>
             </section>
           )}
         </div>

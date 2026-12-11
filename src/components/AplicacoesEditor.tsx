@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type Aplicacao, MAX_APLICACOES } from "@/lib/pecas";
 
 type Linha = { chave: number; montadora: string; modelo: string; ano_de: string; ano_ate: string; motor: string };
@@ -22,8 +22,29 @@ const nova = (a?: Partial<Aplicacao>): Linha => ({
 });
 
 /** Lista editável de aplicações (em quais veículos a peça serve). Envia tudo num campo oculto em JSON. */
-export default function AplicacoesEditor({ iniciais, veiculos }: { iniciais: Aplicacao[]; veiculos: Veiculos }) {
+export default function AplicacoesEditor({
+  iniciais,
+  veiculos,
+  onChange,
+}: {
+  iniciais: Aplicacao[];
+  veiculos: Veiculos;
+  /** Recebe a lista sempre que algo muda (para a prévia da descrição). */
+  onChange?: (aplicacoes: Aplicacao[]) => void;
+}) {
   const [linhas, setLinhas] = useState<Linha[]>(() => (iniciais.length ? iniciais.map(nova) : [nova()]));
+
+  useEffect(() => {
+    onChange?.(
+      linhas.map((l) => ({
+        montadora: l.montadora.trim(),
+        modelo: l.modelo.trim(),
+        motor: l.motor.trim() || null,
+        ano_de: Number(l.ano_de) || null,
+        ano_ate: Number(l.ano_ate) || null,
+      })),
+    );
+  }, [linhas, onChange]);
 
   const muda = (chave: number, campo: keyof Omit<Linha, "chave">, valor: string) =>
     setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: valor } : l)));

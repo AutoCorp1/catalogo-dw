@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useActionState, useState } from "react";
 import { excluirPeca, salvarPeca } from "@/app/admin/actions";
-import { BUCKET, type Peca, fotoUrl } from "@/lib/pecas";
+import { type Aplicacao, BUCKET, type Peca, fotoUrl, textoAplicacoesDescricao } from "@/lib/pecas";
 import { createClient } from "@/lib/supabase/client";
 import AplicacoesEditor, { type Veiculos } from "./AplicacoesEditor";
 
@@ -39,6 +39,7 @@ export default function PecaForm({
 }) {
   const [estado, acao, salvando] = useActionState(salvarPeca, {});
   const [fotos, setFotos] = useState<string[]>(peca?.fotos ?? []);
+  const [aplicacoes, setAplicacoes] = useState<Aplicacao[]>(peca?.aplicacoes ?? []);
   const [enviando, setEnviando] = useState(0);
   const [erroFoto, setErroFoto] = useState<string | null>(null);
 
@@ -128,19 +129,28 @@ export default function PecaForm({
         </label>
         <fieldset className="sm:col-span-2 grid gap-2">
           <legend className="text-sm font-medium mb-1">Aplicações (em quais veículos a peça serve)</legend>
-          <AplicacoesEditor iniciais={peca?.aplicacoes ?? []} veiculos={veiculos} />
+          <AplicacoesEditor iniciais={peca?.aplicacoes ?? []} veiculos={veiculos} onChange={setAplicacoes} />
         </fieldset>
-        <label className="grid gap-1 text-sm sm:col-span-2">
+        <div className="grid gap-2 text-sm sm:col-span-2">
           <span className="font-medium">Descrição</span>
-          <textarea
+          <div className="rounded-md border border-dashed border-zinc-400 bg-vazio/50 px-3 py-2">
+            <p className="text-xs text-zinc-500 mb-1">Parte automática (vem das aplicações acima e muda sozinha):</p>
+            <p className="whitespace-pre-line text-zinc-700">
+              {textoAplicacoesDescricao(aplicacoes) || "Nenhuma aplicação preenchida."}
+            </p>
+          </div>
+          <label className="grid gap-1">
+            <span className="text-zinc-600">Informações complementares</span>
+            <textarea
             name="descricao"
             rows={4}
             maxLength={2000}
             defaultValue={peca?.descricao ?? ""}
-            placeholder="Ex.: Cabeçote completo com válvulas, revisado, sem trincas. Motor 1.0 12V."
+            placeholder="Ex.: Cabeçote completo com válvulas, revisado, sem trincas."
             className={campo}
-          />
-        </label>
+            />
+          </label>
+        </div>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Preço (R$)</span>
           <input

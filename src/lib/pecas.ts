@@ -235,3 +235,18 @@ export function textoEstoque(estoque: number) {
   if (estoque <= 0) return "Sob consulta";
   return estoque === 1 ? "1 unidade" : `${estoque} unidades`;
 }
+
+/** "Chevrolet Onix 1.0 2000–2023". */
+export function linhaAplicacao(a: Aplicacao) {
+  return [a.montadora, a.modelo, a.motor, textoAnos(a)].filter(Boolean).join(" ");
+}
+
+/**
+ * Parte automática da descrição, montada a partir das aplicações
+ * (muda sozinha quando as aplicações são editadas).
+ */
+export function textoAplicacoesDescricao(aplicacoes: Aplicacao[]) {
+  const validas = aplicacoes.filter((a) => a.montadora.trim() && a.modelo.trim());
+  if (!validas.length) return "";
+  return ["Aplicação:", ...validas.map(linhaAplicacao)].join("\n");
+}
