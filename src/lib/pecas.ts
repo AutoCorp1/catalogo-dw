@@ -250,3 +250,16 @@ export function textoAplicacoesDescricao(aplicacoes: Aplicacao[]) {
   if (!validas.length) return "";
   return ["Aplicação:", ...validas.map(linhaAplicacao)].join("\n");
 }
+
+/** Anos para escolher em lista, do mais novo para o mais antigo. */
+export function listaAnos() {
+  const ultimo = new Date().getFullYear() + 1;
+  return Array.from({ length: ultimo - 1970 + 1 }, (_, i) => ultimo - i);
+}
+
+/** Montadoras sempre disponíveis na lista do cadastro (as já cadastradas entram junto). */
+export const MONTADORAS_COMUNS = [
+  "Audi", "BMW", "BYD", "Caoa Chery", "Chery", "Chevrolet", "Citroën", "Dodge", "Fiat", "Ford",
+  "Honda", "Hyundai", "JAC", "Jeep", "Kia", "Land Rover", "Mercedes-Benz", "Mitsubishi", "Nissan",
+  "Peugeot", "Ram", "Renault", "Subaru", "Suzuki", "Toyota", "Troller", "Volkswagen", "Volvo",
+];

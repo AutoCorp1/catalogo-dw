@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { listaAnos } from "@/lib/pecas";
+
+const ANOS = listaAnos();
 
 const select = "rounded-md border border-zinc-300 px-3 py-2 w-full min-w-0";
 
@@ -59,15 +62,14 @@ export default function FiltroVeiculo({
       </label>
       <label className="grid gap-1 text-sm">
         <span className="font-medium">Ano</span>
-        <input
-          type="number"
-          name="ano"
-          min={1950}
-          max={2100}
-          defaultValue={ano}
-          placeholder="Ex.: 2016"
-          className="rounded-md border border-zinc-300 px-3 py-2 w-full min-w-0"
-        />
+        <select name="ano" defaultValue={ano ?? ""} className={select}>
+          <option value="">Todos</option>
+          {ANOS.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
       </label>
     </>
   );

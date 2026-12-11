@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type Aplicacao, MAX_APLICACOES } from "@/lib/pecas";
+import { type Aplicacao, MAX_APLICACOES, MONTADORAS_COMUNS, listaAnos, normaliza } from "@/lib/pecas";
 
-type Linha = { chave: number; montadora: string; modelo: string; ano_de: string; ano_ate: string; motor: string };
+const OUTRA = "__outra__";
+const ANOS = listaAnos();
+
+type Linha = { chave: number; outra: boolean; montadora: string; modelo: string; ano_de: string; ano_ate: string; motor: string };
 
 export type Veiculos = {
   montadoras: string[];
@@ -14,6 +17,7 @@ export type Veiculos = {
 let proxima = 0;
 const nova = (a?: Partial<Aplicacao>): Linha => ({
   chave: proxima++,
+  outra: false,
   montadora: a?.montadora ?? "",
   modelo: a?.modelo ?? "",
   ano_de: a?.ano_de ? String(a.ano_de) : "",
@@ -46,8 +50,15 @@ export default function AplicacoesEditor({
     );
   }, [linhas, onChange]);
 
-  const muda = (chave: number, campo: keyof Omit<Linha, "chave">, valor: string) =>
-    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: valor } : l)));
+  const muda = (chave: number, mudanca: Partial<Omit<Linha, "chave">>) =>
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, ...mudanca } : l)));
+
+  // Comuns + já cadastradas, sem repetir grafias ("chevrolet" x "Chevrolet").
+  const montadoras = [...veiculos.montadoras];
+  for (const m of MONTADORAS_COMUNS) {
+    if (!montadoras.some((x) => normaliza(x) === normaliza(m))) montadoras.push(m);
+  }
+  montadoras.sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const adicionar = () =>
     setLinhas((ls) => {
@@ -87,22 +98,52 @@ export default function AplicacoesEditor({
             key={l.chave}
             className="grid grid-cols-2 sm:grid-cols-[1.2fr_1.4fr_1fr_0.8fr_0.8fr_auto] gap-2 items-center rounded-lg border border-zinc-300 sm:border-0 p-2 sm:p-0"
           >
-            <input
-              aria-label={`Montadora da aplicação ${i + 1}`}
-              placeholder="Montadora (ex.: Chevrolet)"
-              list="lista-montadoras"
-              autoComplete="off"
-              value={l.montadora}
-              onChange={(e) => muda(l.chave, "montadora", e.target.value)}
-              className={campo}
-            />
+            {l.outra ? (
+              <div className="flex gap-1 min-w-0">
+                <input
+                  aria-label={`Montadora da aplicação ${i + 1}`}
+                  placeholder="Digite a montadora"
+                  autoFocus
+                  value={l.montadora}
+                  onChange={(e) => muda(l.chave, { montadora: e.target.value })}
+                  className={campo}
+                />
+                <button
+                  type="button"
+                  onClick={() => muda(l.chave, { outra: false, montadora: "" })}
+                  className="shrink-0 rounded-md border border-zinc-300 px-2 text-xs text-zinc-600 hover:bg-vazio"
+                  title="Voltar para a lista"
+                >
+                  Lista
+                </button>
+              </div>
+            ) : (
+              <select
+                aria-label={`Montadora da aplicação ${i + 1}`}
+                value={l.montadora}
+                onChange={(e) =>
+                  e.target.value === OUTRA
+                    ? muda(l.chave, { outra: true, montadora: "" })
+                    : muda(l.chave, { montadora: e.target.value })
+                }
+                className={campo}
+              >
+                <option value="">Montadora…</option>
+                {[...new Set([l.montadora, ...montadoras].filter(Boolean))].map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+                <option value={OUTRA}>Outra… (digitar)</option>
+              </select>
+            )}
             <input
               aria-label={`Modelo da aplicação ${i + 1}`}
               placeholder="Modelo (ex.: Onix)"
               list={`lista-modelos-${l.chave}`}
               autoComplete="off"
               value={l.modelo}
-              onChange={(e) => muda(l.chave, "modelo", e.target.value)}
+              onChange={(e) => muda(l.chave, { modelo: e.target.value })}
               className={campo}
             />
             <datalist id={`lista-modelos-${l.chave}`}>
@@ -116,27 +157,35 @@ export default function AplicacoesEditor({
               list="lista-motores"
               autoComplete="off"
               value={l.motor}
-              onChange={(e) => muda(l.chave, "motor", e.target.value)}
+              onChange={(e) => muda(l.chave, { motor: e.target.value })}
               className={`${campo} col-span-2 sm:col-span-1`}
             />
-            <input
+            <select
               aria-label={`Ano inicial da aplicação ${i + 1}`}
-              placeholder="Ano de"
-              inputMode="numeric"
-              maxLength={4}
               value={l.ano_de}
-              onChange={(e) => muda(l.chave, "ano_de", e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => muda(l.chave, { ano_de: e.target.value })}
               className={campo}
-            />
-            <input
+            >
+              <option value="">Ano de…</option>
+              {ANOS.filter((a) => !l.ano_ate || a <= Number(l.ano_ate)).map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+            <select
               aria-label={`Ano final da aplicação ${i + 1}`}
-              placeholder="Ano até"
-              inputMode="numeric"
-              maxLength={4}
               value={l.ano_ate}
-              onChange={(e) => muda(l.chave, "ano_ate", e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => muda(l.chave, { ano_ate: e.target.value })}
               className={campo}
-            />
+            >
+              <option value="">Ano até…</option>
+              {ANOS.filter((a) => !l.ano_de || a >= Number(l.ano_de)).map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => remover(l.chave)}
@@ -149,12 +198,6 @@ export default function AplicacoesEditor({
           </div>
         );
       })}
-
-      <datalist id="lista-montadoras">
-        {veiculos.montadoras.map((m) => (
-          <option key={m} value={m} />
-        ))}
-      </datalist>
       <datalist id="lista-motores">
         {veiculos.motores.map((m) => (
           <option key={m} value={m} />
@@ -170,7 +213,7 @@ export default function AplicacoesEditor({
         >
           + Adicionar aplicação
         </button>
-        <p className="text-xs text-zinc-500">Ano em branco = sem limite (ex.: só &quot;Ano de 2015&quot; = 2015 em diante).</p>
+        <p className="text-xs text-zinc-500">Ano vazio = sem limite (ex.: só &quot;Ano de 2015&quot; = 2015 em diante).</p>
       </div>
     </div>
   );
