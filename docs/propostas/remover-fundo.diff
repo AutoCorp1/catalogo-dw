@@ -1,0 +1,182 @@
+# PROPOSTA — ainda NÃO aplicada.
+# Remover fundo + quadrado 1000x1000 + pré-visualização antes de enviar.
+# Banco e políticas do Storage: nenhuma mudança necessária (ver docs/DECISOES.md).
+
+--- a/package.json
++++ b/package.json
+@@ "dependencies": {
++    "@imgly/background-removal": "^1.7.0",
+     "@react-pdf/renderer": "^4.9.2",
+
+--- /dev/null
++++ b/src/components/FotoEditor.tsx
+@@
++"use client";
++
++import { useEffect, useState } from "react";
++
++/** Coloca a imagem num quadrado branco (lado x lado), centralizada, com margem. */
++async function quadrado(fonte: Blob, lado: number, qualidade: number): Promise<Blob> {
++  const bitmap = await createImageBitmap(fonte);
++  const canvas = document.createElement("canvas");
++  canvas.width = canvas.height = lado;
++  const ctx = canvas.getContext("2d")!;
++  ctx.fillStyle = "#fff";
++  ctx.fillRect(0, 0, lado, lado);
++  const util = lado * 0.92; // 4% de margem em cada lado
++  const escala = Math.min(util / bitmap.width, util / bitmap.height);
++  const w = bitmap.width * escala;
++  const h = bitmap.height * escala;
++  ctx.drawImage(bitmap, (lado - w) / 2, (lado - h) / 2, w, h);
++  bitmap.close();
++  return new Promise((ok, falha) =>
++    canvas.toBlob((b) => (b ? ok(b) : falha(new Error("Falha ao gerar a imagem"))), "image/jpeg", qualidade),
++  );
++}
++
++export type FotoPronta = { grande: Blob; pequena: Blob };
++
++/** Janela: remove o fundo, mostra o resultado e só envia depois de confirmar. */
++export default function FotoEditor({
++  arquivo,
++  onConfirmar,
++  onCancelar,
++}: {
++  arquivo: File;
++  onConfirmar: (foto: FotoPronta) => void;
++  onCancelar: () => void;
++}) {
++  const [semFundo, setSemFundo] = useState<Blob | null>(null);
++  const [usarSemFundo, setUsarSemFundo] = useState(true);
++  const [etapa, setEtapa] = useState<"removendo" | "pronto" | "falhou">("removendo");
++  const [previa, setPrevia] = useState<string | null>(null);
++
++  // 1) Remove o fundo no navegador (a 1ª vez baixa o modelo, ~40 MB; depois fica em cache).
++  useEffect(() => {
++    let ativo = true;
++    import("@imgly/background-removal")
++      .then(({ removeBackground }) => removeBackground(arquivo))
++      .then((b) => ativo && (setSemFundo(b), setEtapa("pronto")))
++      .catch(() => ativo && (setUsarSemFundo(false), setEtapa("falhou")));
++    return () => {
++      ativo = false;
++    };
++  }, [arquivo]);
++
++  // 2) Monta a prévia 1000x1000 da versão escolhida.
++  useEffect(() => {
++    if (etapa === "removendo") return;
++    let url: string | null = null;
++    quadrado(usarSemFundo && semFundo ? semFundo : arquivo, 1000, 0.85).then((b) => {
++      url = URL.createObjectURL(b);
++      setPrevia(url);
++    });
++    return () => {
++      if (url) URL.revokeObjectURL(url);
++    };
++  }, [etapa, usarSemFundo, semFundo, arquivo]);
++
++  async function confirmar() {
++    const fonte = usarSemFundo && semFundo ? semFundo : arquivo;
++    const [grande, pequena] = await Promise.all([quadrado(fonte, 1000, 0.85), quadrado(fonte, 400, 0.75)]);
++    onConfirmar({ grande, pequena });
++  }
++
++  return (
++    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
++      <div className="w-full max-w-md rounded-xl bg-cartao p-4 space-y-3">
++        <h2 className="font-semibold">Ajustar foto</h2>
++        <div className="relative aspect-square rounded-md border border-zinc-300 bg-white grid place-items-center">
++          {etapa === "removendo" || !previa ? (
++            <p className="text-sm text-zinc-500">Removendo o fundo… (a primeira vez demora mais)</p>
++          ) : (
++            // eslint-disable-next-line @next/next/no-img-element
++            <img src={previa} alt="Prévia da foto" className="h-full w-full object-contain" />
++          )}
++        </div>
++        {etapa === "falhou" && <p className="text-sm text-amber-800">Não deu para remover o fundo desta foto. Ela será enviada como está.</p>}
++        {etapa === "pronto" && (
++          <div className="flex gap-2 text-sm">
++            <button type="button" onClick={() => setUsarSemFundo(true)} className={`flex-1 rounded-md border px-3 py-1.5 ${usarSemFundo ? "bg-zinc-900 text-white" : ""}`}>
++              Sem fundo
++            </button>
++            <button type="button" onClick={() => setUsarSemFundo(false)} className={`flex-1 rounded-md border px-3 py-1.5 ${!usarSemFundo ? "bg-zinc-900 text-white" : ""}`}>
++              Original
++            </button>
++          </div>
++        )}
++        <div className="flex justify-end gap-2">
++          <button type="button" onClick={onCancelar} className="rounded-md border px-4 py-2 text-sm">
++            Cancelar
++          </button>
++          <button type="button" onClick={confirmar} disabled={!previa} className="rounded-md bg-zinc-900 text-white px-4 py-2 text-sm font-medium disabled:opacity-50">
++            Confirmar e enviar
++          </button>
++        </div>
++      </div>
++    </div>
++  );
++}
+
+--- a/src/components/PecaForm.tsx
++++ b/src/components/PecaForm.tsx
+@@
+ import AplicacoesEditor, { type Veiculos } from "./AplicacoesEditor";
++import FotoEditor, { type FotoPronta } from "./FotoEditor";
+
+ const MAX_FOTOS = 10;
+-
+-/** Reduz a imagem no navegador e devolve um JPEG. */
+-async function reduzir(arquivo: File, ladoMax: number, qualidade: number): Promise<Blob> {
+-  ... (função removida: o quadrado 1000x1000 agora é feito no FotoEditor)
+-}
+@@ export default function PecaForm(...)
+   const [enviando, setEnviando] = useState(0);
+   const [erroFoto, setErroFoto] = useState<string | null>(null);
++  // Fila: as fotos escolhidas passam uma por vez pela janela de ajuste.
++  const [fila, setFila] = useState<File[]>([]);
+
+-  async function adicionarFotos(e: React.ChangeEvent<HTMLInputElement>) {
+-    const arquivos = Array.from(e.target.files ?? []).slice(0, MAX_FOTOS - fotos.length);
+-    e.target.value = "";
+-    if (!arquivos.length) return;
+-    ... (redimensionava e enviava direto, sem prévia)
+-  }
++  function escolherFotos(e: React.ChangeEvent<HTMLInputElement>) {
++    const arquivos = Array.from(e.target.files ?? []).slice(0, MAX_FOTOS - fotos.length);
++    e.target.value = "";
++    setErroFoto(null);
++    setFila(arquivos);
++  }
++
++  async function enviarFoto(arquivo: File, { grande, pequena }: FotoPronta) {
++    setFila((f) => f.slice(1));
++    setEnviando((n) => n + 1);
++    try {
++      const supabase = createClient();
++      const nome = `${crypto.randomUUID()}.jpg`;
++      const opcoes = { contentType: "image/jpeg", cacheControl: "31536000" };
++      const r1 = await supabase.storage.from(BUCKET).upload(`fotos/${nome}`, grande, opcoes);
++      if (r1.error) throw r1.error;
++      const r2 = await supabase.storage.from(BUCKET).upload(`thumbs/${nome}`, pequena, opcoes);
++      if (r2.error) throw r2.error;
++      setFotos((atuais) => [...atuais, `fotos/${nome}`]);
++    } catch {
++      setErroFoto(`Não foi possível enviar "${arquivo.name}". Tente de novo.`);
++    } finally {
++      setEnviando((n) => n - 1);
++    }
++  }
+@@ (bloco das fotos no formulário)
+-                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
++                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={escolherFotos} className="sr-only" />
+@@
+           {erroFoto && <p className="text-sm text-red-700">{erroFoto}</p>}
++          {fila[0] && (
++            <FotoEditor
++              key={`${fila[0].name}-${fila.length}`}
++              arquivo={fila[0]}
++              onConfirmar={(foto) => enviarFoto(fila[0], foto)}
++              onCancelar={() => setFila((f) => f.slice(1))}
++            />
++          )}
