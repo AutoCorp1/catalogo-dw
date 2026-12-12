@@ -257,7 +257,11 @@ function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base
             </p>
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
               <span className="font-semibold">{formataPreco(p.preco) ?? "Consulte"}</span>
-              <span className={`text-xs ${p.estoque > 0 ? "text-green-700" : "text-zinc-500"}`}>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  p.estoque > 0 ? "bg-green-100 text-green-800" : "bg-vazio text-zinc-600"
+                }`}
+              >
                 {textoEstoque(p.estoque)}
               </span>
             </div>
@@ -265,12 +269,6 @@ function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base
               <p className="text-[11px] text-zinc-500 italic">Não menciona: {p.faltando.join(", ")}</p>
             )}
           </div>
-        </Link>
-        <Link
-          href={`/peca/${encodeURIComponent(p.codigo)}`}
-          className="mx-3 mb-2 rounded-md border border-zinc-400 py-2 text-center text-xs sm:text-sm font-medium text-zinc-800 hover:bg-vazio"
-        >
-          Ver mais informações
         </Link>
         {whats && (
           <a
@@ -285,6 +283,14 @@ function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base
               Tirar dúvidas
             </span>
           </a>
+        )}
+        {!whats && (
+          <Link
+            href={`/peca/${encodeURIComponent(p.codigo)}`}
+            className="mx-3 mb-3 rounded-md border border-zinc-400 py-2 text-center text-xs sm:text-sm font-medium text-zinc-800 hover:bg-vazio"
+          >
+            Ver detalhes
+          </Link>
         )}
         {admin && (
           <Link

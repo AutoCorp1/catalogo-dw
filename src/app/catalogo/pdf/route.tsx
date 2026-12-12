@@ -13,6 +13,7 @@ import {
   nomeContato,
   resumoAplicacoes,
   temWhatsApp,
+  textoEstoque,
   whatsappFormatado,
 } from "@/lib/pecas";
 
@@ -22,21 +23,75 @@ export const maxDuration = 60;
 // Não quebrar palavras com hífen (o padrão é hifenização em inglês).
 Font.registerHyphenationCallback((palavra) => [palavra]);
 
+const COR = {
+  marca: "#0f172a",
+  acento: "#b45309",
+  texto: "#18181b",
+  apoio: "#52525b",
+  suave: "#71717a",
+  linha: "#e4e4e7",
+};
+
+const SEM_CATEGORIA = "Outras peças";
+
 const s = StyleSheet.create({
-  pagina: { paddingTop: 36, paddingBottom: 40, paddingHorizontal: 28, fontSize: 9, fontFamily: "Helvetica", color: "#18181b" },
-  topo: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", borderBottomWidth: 2, borderBottomColor: "#18181b", paddingBottom: 8, marginBottom: 12 },
-  titulo: { fontSize: 18, fontFamily: "Helvetica-Bold" },
-  sub: { fontSize: 9, color: "#52525b", marginTop: 2 },
-  grade: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
-  card: { width: "33.333%", padding: 4 },
-  cardInterno: { flexDirection: "row", borderWidth: 1, borderColor: "#e4e4e7", borderRadius: 4, padding: 5, height: 92 },
-  foto: { width: 74, height: 74, objectFit: "cover", borderRadius: 3, backgroundColor: "#f4f4f5" },
-  semFoto: { width: 74, height: 74, borderRadius: 3, backgroundColor: "#f4f4f5", justifyContent: "center", alignItems: "center" },
-  info: { flex: 1, marginLeft: 6, justifyContent: "space-between" },
-  nome: { fontFamily: "Helvetica-Bold", fontSize: 8.5, maxLines: 2 },
-  detalhe: { fontSize: 7.5, color: "#52525b", marginTop: 1, maxLines: 2 },
-  preco: { fontFamily: "Helvetica-Bold", fontSize: 10 },
-  rodape: { position: "absolute", bottom: 18, left: 28, right: 28, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: "#71717a" },
+  pagina: { paddingTop: 30, paddingBottom: 50, paddingHorizontal: 28, fontSize: 8.5, fontFamily: "Helvetica", color: COR.texto },
+  topo: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    borderBottomWidth: 3,
+    borderBottomColor: COR.marca,
+    paddingBottom: 8,
+    marginBottom: 6,
+  },
+  marca: { fontSize: 16, fontFamily: "Helvetica-Bold", color: COR.marca },
+  sub: { fontSize: 8, color: COR.apoio, marginTop: 2 },
+  destaque: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.acento },
+  secao: { marginTop: 12 },
+  secaoTitulo: {
+    fontSize: 10,
+    fontFamily: "Helvetica-Bold",
+    color: COR.marca,
+    paddingBottom: 3,
+    borderBottomWidth: 1,
+    borderBottomColor: COR.marca,
+  },
+  cabecalho: {
+    flexDirection: "row",
+    paddingVertical: 3,
+    borderBottomWidth: 0.5,
+    borderBottomColor: COR.linha,
+    fontSize: 7.5,
+    fontFamily: "Helvetica-Bold",
+    color: COR.apoio,
+  },
+  linha: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 4,
+    borderBottomWidth: 0.5,
+    borderBottomColor: COR.linha,
+  },
+  colFoto: { width: 40 },
+  foto: { width: 32, height: 32, objectFit: "cover", borderRadius: 2, backgroundColor: "#f4f4f5" },
+  colPeca: { width: 132, paddingRight: 6 },
+  colFab: { width: 72, paddingRight: 6 },
+  colAplic: { flex: 1, paddingRight: 6, color: COR.apoio, fontSize: 7.5 },
+  colDisp: { width: 52, paddingRight: 4, fontSize: 7.5, color: COR.apoio },
+  colPreco: { width: 62, textAlign: "right", fontFamily: "Helvetica-Bold" },
+  nome: { fontFamily: "Helvetica-Bold", fontSize: 8.5 },
+  detalhe: { fontSize: 7.5, color: COR.apoio, marginTop: 1 },
+  rodape: {
+    position: "absolute",
+    bottom: 18,
+    left: 28,
+    right: 28,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 7.5,
+    color: COR.suave,
+  },
 });
 
 function descricaoFiltros(f: Filtros) {
@@ -44,62 +99,94 @@ function descricaoFiltros(f: Filtros) {
   const partes = [
     veiculo && `Veículo: ${veiculo}`,
     f.categoria && `Categoria: ${f.categoria}`,
-    f.fabricante && `Fabricante: ${f.fabricante}`, f.q && `Busca: "${f.q}"`, f.disponivel && "Só com estoque"].filter(Boolean);
+    f.fabricante && `Fabricante: ${f.fabricante}`,
+    f.q && `Busca: "${f.q}"`,
+    f.disponivel && "Só com estoque",
+  ].filter(Boolean);
   return partes.length ? partes.join(" · ") : "Todas as peças";
+}
+
+/** Agrupa por categoria, em ordem alfabética; peças sem categoria ficam por último. */
+function agruparPorCategoria(pecas: Peca[]) {
+  const mapa = new Map<string, Peca[]>();
+  for (const p of pecas) {
+    const nome = p.categoria?.trim() || SEM_CATEGORIA;
+    mapa.set(nome, [...(mapa.get(nome) ?? []), p]);
+  }
+  return [...mapa.entries()]
+    .sort(([a], [b]) => {
+      if (a === SEM_CATEGORIA) return 1;
+      if (b === SEM_CATEGORIA) return -1;
+      return a.localeCompare(b, "pt-BR");
+    })
+    .map(([nome, itens]) => ({
+      nome,
+      itens: [...itens].sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR")),
+    }));
 }
 
 function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros; origem: string }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const whats = temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
+  const secoes = agruparPorCategoria(pecas);
 
   return (
     <Document title="Catálogo DW Autopeças" author="DW Autopeças">
       <Page size="A4" style={s.pagina}>
         <View style={s.topo} fixed>
           <View>
-            <Text style={s.titulo}>DW Autopeças · Catálogo</Text>
+            <Text style={s.marca}>DW Autopeças</Text>
             <Text style={s.sub}>
-              {descricaoFiltros(filtros)} · {pecas.length} {pecas.length === 1 ? "peça" : "peças"}
+              Catálogo de peças · {descricaoFiltros(filtros)} · {pecas.length} {pecas.length === 1 ? "peça" : "peças"}
             </Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            {whats ? <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold" }}>WhatsApp {whats}</Text> : null}
+            {whats ? <Text style={s.destaque}>WhatsApp {whats}</Text> : null}
             <Text style={s.sub}>Atualizado em {data}</Text>
           </View>
         </View>
 
-        <View style={s.grade}>
-          {pecas.map((p) => (
-            <View key={p.id} style={s.card} wrap={false}>
-              <View style={s.cardInterno}>
-                {p.fotos[0] ? (
-                  // eslint-disable-next-line jsx-a11y/alt-text
-                  <Image src={new URL(fotoUrl(p.fotos[0], true), origem).toString()} style={s.foto} />
-                ) : (
-                  <View style={s.semFoto}>
-                    <Text style={{ fontSize: 7, color: "#a1a1aa" }}>Sem foto</Text>
-                  </View>
-                )}
-                <View style={s.info}>
-                  <View>
-                    <Text style={s.nome}>{p.nome}</Text>
-                    <Text style={s.detalhe}>
-                      Cód. {p.codigo}
-                      {p.fabricante ? ` · ${p.fabricante}` : ""}
-                    </Text>
-                    {p.aplicacoes.length ? <Text style={s.detalhe}>{resumoAplicacoes(p.aplicacoes, 3)}</Text> : null}
-                  </View>
-                  <Text style={s.preco}>{formataPreco(p.preco) ?? "Consulte"}</Text>
-                </View>
-              </View>
+        {secoes.map((secao) => (
+          <View key={secao.nome} style={s.secao}>
+            <Text style={s.secaoTitulo} wrap={false}>
+              {secao.nome} · {secao.itens.length} {secao.itens.length === 1 ? "peça" : "peças"}
+            </Text>
+            <View style={s.cabecalho} wrap={false}>
+              <View style={s.colFoto} />
+              <Text style={s.colPeca}>Peça</Text>
+              <Text style={s.colFab}>Fabricante</Text>
+              <Text style={s.colAplic}>Aplicação</Text>
+              <Text style={s.colDisp}>Disponibilidade</Text>
+              <Text style={s.colPreco}>Preço</Text>
             </View>
-          ))}
-        </View>
+            {secao.itens.map((p) => (
+              <View key={p.id} style={s.linha} wrap={false}>
+                <View style={s.colFoto}>
+                  {p.fotos[0] ? (
+                    // eslint-disable-next-line jsx-a11y/alt-text
+                    <Image src={new URL(fotoUrl(p.fotos[0], true), origem).toString()} style={s.foto} />
+                  ) : null}
+                </View>
+                <View style={s.colPeca}>
+                  <Text style={s.nome}>{p.nome}</Text>
+                  <Text style={s.detalhe}>Cód. {p.codigo}</Text>
+                </View>
+                <Text style={s.colFab}>{p.fabricante ?? "—"}</Text>
+                <Text style={s.colAplic}>{p.aplicacoes.length ? resumoAplicacoes(p.aplicacoes, 4) : "—"}</Text>
+                <Text style={s.colDisp}>{textoEstoque(p.estoque)}</Text>
+                <Text style={s.colPreco}>{formataPreco(p.preco) ?? "Consulte"}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
 
-        {pecas.length === 0 && <Text style={{ marginTop: 20, color: "#71717a" }}>Nenhuma peça encontrada com esses filtros.</Text>}
+        {pecas.length === 0 && <Text style={{ marginTop: 20, color: COR.suave }}>Nenhuma peça encontrada com esses filtros.</Text>}
 
         <View style={s.rodape} fixed>
-          <Text>Preços e estoque sujeitos a alteração. Confirme pelo WhatsApp.</Text>
+          <View>
+            <Text>Peças de reposição. Marcas citadas são apenas referência.</Text>
+            <Text>Preços e estoque sujeitos a alteração. Confirme pelo WhatsApp.</Text>
+          </View>
           <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
         </View>
       </Page>
