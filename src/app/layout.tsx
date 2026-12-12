@@ -42,26 +42,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </span>
             </Link>
             <div className="flex flex-wrap items-center gap-2">
-              {temWhatsApp() && (
-                <SoPublico>
-                <a
-                  href={linkWhatsApp(MENSAGEM_GERAL)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm rounded-md bg-[#1fa855] hover:bg-[#178a45] px-3 py-1.5 font-medium"
-                  title="Falar no WhatsApp"
-                >
-                  <IconeWhatsApp className="h-4 w-4" />
-                  <span className="whitespace-nowrap">
-                    {nomeContato() && <span className="font-semibold">{nomeContato()}</span>}
-                    <span className={nomeContato() ? "hidden sm:inline" : ""}>
-                      {nomeContato() ? " · " : ""}
-                      {whatsappFormatado()}
-                    </span>
-                  </span>
-                </a>
-                </SoPublico>
-              )}
               {usuario ? (
                 <>
                   <a href="/catalogo/pdf" className={botaoTopo}>
@@ -96,6 +76,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6">{children}</main>
+        {temWhatsApp() && (
+          <SoPublico>
+            <a
+              href={linkWhatsApp(MENSAGEM_GERAL)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Falar no WhatsApp${nomeContato() ? ` com ${nomeContato()}` : ""}`}
+              title={`Falar no WhatsApp · ${whatsappFormatado()}`}
+              className="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#1fa855] text-white shadow-lg hover:bg-[#178a45]"
+            >
+              <IconeWhatsApp className="h-7 w-7" />
+            </a>
+          </SoPublico>
+        )}
         <footer className="text-center text-xs text-zinc-500 py-6">DW Autopeças</footer>
       </body>
     </html>

@@ -275,13 +275,10 @@ function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base
             href={linkWhatsApp(mensagemPeca(p, `${base}/peca/${encodeURIComponent(p.codigo)}`))}
             target="_blank"
             rel="noopener noreferrer"
-            className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-md bg-[#1fa855] hover:bg-[#178a45] text-white text-sm font-medium px-2 py-2 text-center leading-tight"
+            className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-md bg-[#1fa855] hover:bg-[#178a45] text-white text-xs font-medium px-2 py-1.5 text-center"
           >
-            <IconeWhatsApp className="h-4 w-4" />
-            <span className="text-xs sm:text-sm">
-              Tenho interesse /<br />
-              Tirar dúvidas
-            </span>
+            <IconeWhatsApp className="h-3.5 w-3.5" />
+            <span>Tenho interesse</span>
           </a>
         )}
         {!whats && (
