@@ -26,6 +26,54 @@ async function reduzir(arquivo: Blob, ladoMax: number, qualidade: number): Promi
   );
 }
 
+/**
+ * Recorta a peça (pixels não transparentes) e centraliza num quadrado branco,
+ * com uma margem de 8% em volta.
+ */
+async function centralizarPeca(arquivo: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(arquivo);
+  const tela = document.createElement("canvas");
+  tela.width = bitmap.width;
+  tela.height = bitmap.height;
+  const ctx = tela.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(bitmap, 0, 0);
+  const { data } = ctx.getImageData(0, 0, tela.width, tela.height);
+
+  let x0 = tela.width, y0 = tela.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < tela.height; y++) {
+    for (let x = 0; x < tela.width; x++) {
+      if (data[(y * tela.width + x) * 4 + 3] > 16) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  bitmap.close();
+  if (x1 < 0) return arquivo; // nada detectado: deixa como está
+
+  const largura = x1 - x0 + 1;
+  const altura = y1 - y0 + 1;
+  const lado = Math.round(Math.max(largura, altura) * 1.16);
+  const saida = document.createElement("canvas");
+  saida.width = lado;
+  saida.height = lado;
+  const sctx = saida.getContext("2d")!;
+  sctx.fillStyle = "#fff";
+  sctx.fillRect(0, 0, lado, lado);
+  const dx = Math.round((lado - largura) / 2);
+  const dy = Math.round((lado - altura) / 2);
+  const recorte = document.createElement("canvas");
+  recorte.width = largura;
+  recorte.height = altura;
+  recorte.getContext("2d")!.drawImage(tela, x0, y0, largura, altura, 0, 0, largura, altura);
+  sctx.drawImage(recorte, dx, dy);
+  return new Promise((ok, falha) =>
+    saida.toBlob((b) => (b ? ok(b) : falha(new Error("Falha ao centralizar a imagem"))), "image/png"),
+  );
+}
+
 export default function PecaForm({
   peca,
   categorias,
@@ -90,7 +138,8 @@ export default function PecaForm({
         let origem: Blob = arquivo;
         if (tirarFundo) {
           const { removeBackground } = await import("@imgly/background-removal");
-          origem = await removeBackground(arquivo, { output: { format: "image/png" } });
+          const semFundo = await removeBackground(arquivo, { output: { format: "image/png" } });
+          origem = await centralizarPeca(semFundo);
         }
         const [grande, pequena] = await Promise.all([reduzir(origem, 1600, 0.82), reduzir(origem, 400, 0.75)]);
         const opcoes = { contentType: "image/jpeg", cacheControl: "31536000" };
@@ -254,10 +303,16 @@ export default function PecaForm({
               </div>
             ))}
             {fotos.length < MAX_FOTOS && (
-              <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-vazio">
-                {enviando > 0 ? (tirarFundo ? `Tirando fundo ${enviando}...` : `Enviando ${enviando}...`) : "+ Adicionar fotos"}
-                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
-              </label>
+              <>
+                <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-vazio">
+                  {enviando > 0 ? (tirarFundo ? `Tirando fundo ${enviando}...` : `Enviando ${enviando}...`) : "+ Adicionar fotos"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
+                </label>
+                <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-vazio">
+                  + Tirar foto
+                  <input type="file" accept="image/*" capture="environment" onChange={adicionarFotos} className="sr-only" />
+                </label>
+              </>
             )}
           </div>
           <label className="flex items-center gap-2 text-sm">
