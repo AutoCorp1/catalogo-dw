@@ -62,6 +62,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   <a href="/catalogo/pdf" className={botaoTopo}>
                     PDF
                   </a>
+                  <a href="/catalogo/fotos/pdf" className={botaoTopo}>
+                    Fotos
+                  </a>
                   {usuario.papel === "admin" && (
                     <>
                       <Link
