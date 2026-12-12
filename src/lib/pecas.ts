@@ -104,6 +104,12 @@ export async function listarValores(
   return [...new Set(valores)].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
+/** Categorias cadastradas na tabela `categorias` (lista oficial, em ordem alfabética). */
+export async function listarCategorias(supabase: SupabaseClient): Promise<string[]> {
+  const { data } = await supabase.from("categorias").select("nome").order("nome");
+  return (data ?? []).map((r) => r.nome as string);
+}
+
 /**
  * Montadoras e modelos cadastrados. No site só conta peça ativa
  * (com `incluirOcultas` o admin vê tudo, para as sugestões).

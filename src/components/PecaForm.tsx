@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { excluirPeca, salvarPeca } from "@/app/admin/actions";
-import { type Aplicacao, BUCKET, type Peca, fotoUrl, textoAplicacoesDescricao } from "@/lib/pecas";
+import { type Aplicacao, BUCKET, type Peca, fotoUrl, normaliza, textoAplicacoesDescricao } from "@/lib/pecas";
 import { createClient } from "@/lib/supabase/client";
 import AplicacoesEditor, { type Veiculos } from "./AplicacoesEditor";
 
@@ -42,6 +42,36 @@ export default function PecaForm({
   const [aplicacoes, setAplicacoes] = useState<Aplicacao[]>(peca?.aplicacoes ?? []);
   const [enviando, setEnviando] = useState(0);
   const [erroFoto, setErroFoto] = useState<string | null>(null);
+  const [categoria, setCategoria] = useState(peca?.categoria ?? "");
+  const [categoriaNova, setCategoriaNova] = useState("");
+  const [perguntarCategoria, setPerguntarCategoria] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const cadastrarRef = useRef<HTMLInputElement>(null);
+  const confirmadaRef = useRef(false);
+
+  // A peça antiga pode ter categoria que saiu da tabela: mantém na lista para não perder o valor.
+  const opcoesCategoria = [...categorias];
+  if (peca?.categoria && !opcoesCategoria.includes(peca.categoria)) opcoesCategoria.push(peca.categoria);
+  const novaCategoriaExiste = categorias.some((c) => normaliza(c) === normaliza(categoriaNova));
+
+  function aoEnviar(e: React.FormEvent<HTMLFormElement>) {
+    if (confirmadaRef.current) {
+      confirmadaRef.current = false;
+      return; // usuário já confirmou o cadastro
+    }
+    if (cadastrarRef.current) cadastrarRef.current.value = "";
+    if (categoria === "__nova__" && categoriaNova.trim() && !novaCategoriaExiste) {
+      e.preventDefault();
+      setPerguntarCategoria(true);
+    }
+  }
+
+  function confirmarCategoria() {
+    confirmadaRef.current = true;
+    if (cadastrarRef.current) cadastrarRef.current.value = "1";
+    setPerguntarCategoria(false);
+    formRef.current?.requestSubmit();
+  }
 
   async function adicionarFotos(e: React.ChangeEvent<HTMLInputElement>) {
     const arquivos = Array.from(e.target.files ?? []).slice(0, MAX_FOTOS - fotos.length);
@@ -83,8 +113,14 @@ export default function PecaForm({
 
   return (
     <div className="space-y-6">
-      <form action={acao} className="bg-cartao rounded-xl border border-zinc-300 p-5 grid gap-4 sm:grid-cols-2">
+      <form
+        ref={formRef}
+        action={acao}
+        onSubmit={aoEnviar}
+        className="bg-cartao rounded-xl border border-zinc-300 p-5 grid gap-4 sm:grid-cols-2"
+      >
         {peca && <input type="hidden" name="id" value={peca.id} />}
+        <input ref={cadastrarRef} type="hidden" name="cadastrar_categoria" defaultValue="" />
         <input type="hidden" name="fotos" value={JSON.stringify(fotos)} />
 
         <label className="grid gap-1 text-sm sm:col-span-2">
@@ -97,19 +133,25 @@ export default function PecaForm({
         </label>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Categoria</span>
-          <input
-            name="categoria"
-            list="lista-categorias"
-            autoComplete="off"
-            defaultValue={peca?.categoria ?? ""}
-            placeholder="Ex.: Motor, Lataria, Suspensão"
-            className={campo}
-          />
-          <datalist id="lista-categorias">
-            {categorias.map((c) => (
-              <option key={c} value={c} />
+          <select name="categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} className={campo}>
+            <option value="">Sem categoria</option>
+            {opcoesCategoria.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
             ))}
-          </datalist>
+            <option value="__nova__">+ Nova categoria…</option>
+          </select>
+          {categoria === "__nova__" && (
+            <input
+              name="categoria_nova"
+              value={categoriaNova}
+              onChange={(e) => setCategoriaNova(e.target.value)}
+              placeholder="Nome da nova categoria"
+              autoComplete="off"
+              className={`${campo} mt-1`}
+            />
+          )}
         </label>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Fabricante da peça</span>
@@ -215,6 +257,26 @@ export default function PecaForm({
           </button>
         </div>
       </form>
+
+      {perguntarCategoria && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true">
+          <div className="bg-cartao rounded-xl border border-zinc-300 shadow-xl p-5 w-full max-w-sm space-y-4">
+            <h2 className="font-semibold text-base">Cadastrar nova categoria?</h2>
+            <p className="text-sm text-zinc-700">
+              <span className="font-medium">&ldquo;{categoriaNova.trim()}&rdquo;</span> ainda não está na lista. Quer cadastrar
+              como categoria nova?
+            </p>
+            <div className="flex justify-end gap-2 text-sm">
+              <button type="button" onClick={() => setPerguntarCategoria(false)} className="rounded-md border border-zinc-300 px-4 py-2">
+                Cancelar
+              </button>
+              <button type="button" onClick={confirmarCategoria} className="rounded-md bg-zinc-900 text-white px-4 py-2 font-medium">
+                Sim, cadastrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {peca && (
         <form

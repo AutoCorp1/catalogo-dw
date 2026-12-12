@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
 import PecaForm from "@/components/PecaForm";
 import { createClient } from "@/lib/supabase/server";
-import { COLUNAS, type Peca, arrumaPeca, listarValores, listarVeiculos } from "@/lib/pecas";
+import { COLUNAS, type Peca, arrumaPeca, listarCategorias, listarValores, listarVeiculos } from "@/lib/pecas";
 
 export default async function EditarPeca(props: PageProps<"/admin/pecas/[id]">) {
   const { id } = await props.params;
   const supabase = await createClient();
   const [{ data }, categorias, fabricantes, veiculos] = await Promise.all([
     supabase.from("pecas").select(COLUNAS).eq("id", id).maybeSingle(),
-    listarValores(supabase, "categoria", { incluirOcultas: true }),
+    listarCategorias(supabase),
     listarValores(supabase, "fabricante", { incluirOcultas: true }),
     listarVeiculos(supabase, { incluirOcultas: true }),
   ]);

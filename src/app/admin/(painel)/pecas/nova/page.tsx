@@ -1,11 +1,11 @@
 import PecaForm from "@/components/PecaForm";
-import { listarValores, listarVeiculos } from "@/lib/pecas";
+import { listarCategorias, listarValores, listarVeiculos } from "@/lib/pecas";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function NovaPeca() {
   const supabase = await createClient();
   const [categorias, fabricantes, veiculos] = await Promise.all([
-    listarValores(supabase, "categoria", { incluirOcultas: true }),
+    listarCategorias(supabase),
     listarValores(supabase, "fabricante", { incluirOcultas: true }),
     listarVeiculos(supabase, { incluirOcultas: true }),
   ]);

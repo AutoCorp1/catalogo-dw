@@ -16,6 +16,7 @@ import {
   interpretarBusca,
   lerFiltros,
   linkWhatsApp,
+  listarCategorias,
   listarValores,
   listarVeiculos,
   mensagemPeca,
@@ -32,7 +33,7 @@ export default async function Home(props: PageProps<"/">) {
 
   const supabase = await createClient();
   const [categorias, fabricantes, veiculos] = await Promise.all([
-    listarValores(supabase, "categoria"),
+    listarCategorias(supabase),
     listarValores(supabase, "fabricante"),
     listarVeiculos(supabase),
   ]);

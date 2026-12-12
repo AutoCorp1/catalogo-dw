@@ -45,8 +45,8 @@ const s = StyleSheet.create({
   },
   marca: { fontSize: 16, fontFamily: "Helvetica-Bold", color: COR.marca },
   sub: { fontSize: 8, color: COR.apoio, marginTop: 2 },
-  destaque: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.acento },
-  voltar: { fontSize: 8, color: COR.acento, marginTop: 3, textDecoration: "underline" },
+  destaque: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.marca },
+  voltar: { fontSize: 8, color: COR.marca, marginTop: 3, textDecoration: "underline" },
   // Índice (primeira página)
   tituloIndice: { fontSize: 14, fontFamily: "Helvetica-Bold", color: COR.marca, marginTop: 14, marginBottom: 2 },
   subIndice: { fontSize: 8, color: COR.apoio, marginBottom: 10 },

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { type Aplicacao, BUCKET, MAX_APLICACOES, anoValido, listarValores, listarVeiculos, normaliza } from "@/lib/pecas";
+import { type Aplicacao, BUCKET, MAX_APLICACOES, anoValido, listarCategorias, listarValores, listarVeiculos, normaliza } from "@/lib/pecas";
 import { createClient, getAdmin } from "@/lib/supabase/server";
 
 export type Estado = { erro?: string };
@@ -52,9 +52,37 @@ function mesmaGrafia(existentes: string[], valor: string | null) {
   return existentes.find((e) => normaliza(e) === normaliza(valor)) ?? valor;
 }
 
-async function grafiaExistente(supabase: Cliente, coluna: "fabricante" | "categoria", valor: string | null) {
+async function grafiaExistente(supabase: Cliente, coluna: "fabricante", valor: string | null) {
   if (!valor) return null;
   return mesmaGrafia(await listarValores(supabase, coluna, { incluirOcultas: true }), valor);
+}
+
+/**
+ * Categoria vem da tabela `categorias`. Escolhida na lista: precisa existir.
+ * Nova ("__nova__"): só é cadastrada se o formulário confirmou (cadastrar_categoria=1).
+ */
+async function resolverCategoria(
+  supabase: Cliente,
+  formData: FormData,
+): Promise<{ valor: string | null } | { erro: string }> {
+  const escolhida = textoOuNull(formData.get("categoria"));
+  if (!escolhida) return { valor: null };
+  const existentes = await listarCategorias(supabase);
+
+  if (escolhida !== "__nova__") {
+    if (!existentes.includes(escolhida)) return { erro: "Categoria não cadastrada. Escolha uma da lista." };
+    return { valor: escolhida };
+  }
+
+  const nova = textoOuNull(formData.get("categoria_nova"));
+  if (!nova) return { erro: "Digite o nome da nova categoria." };
+  const igual = existentes.find((e) => normaliza(e) === normaliza(nova));
+  if (igual) return { valor: igual };
+  if (formData.get("cadastrar_categoria") !== "1") return { erro: "Confirme o cadastro da nova categoria." };
+
+  const { error } = await supabase.from("categorias").insert({ nome: nova.slice(0, 60) });
+  if (error) return { erro: error.code === "23505" ? "Essa categoria já existe." : "Não foi possível cadastrar a categoria." };
+  return { valor: nova.slice(0, 60) };
 }
 
 /** Lê e valida as aplicações enviadas pelo formulário (JSON). */
@@ -111,10 +139,12 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
 
   const fotos = caminhosFotos(formData.get("fotos"));
   const supabase = await createClient();
+  const cat = await resolverCategoria(supabase, formData);
+  if ("erro" in cat) return { erro: cat.erro };
   const dados = {
     nome,
     codigo,
-    categoria: await grafiaExistente(supabase, "categoria", textoOuNull(formData.get("categoria"))),
+    categoria: cat.valor,
     fabricante: await grafiaExistente(supabase, "fabricante", textoOuNull(formData.get("fabricante"))),
     descricao: textoOuNull(formData.get("descricao"))?.slice(0, 2000) ?? null,
     preco,
