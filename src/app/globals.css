@@ -1,12 +1,28 @@
 @import "tailwindcss";
 
-/* Cores do site: cinza suave no lugar do branco, para não cansar a vista. */
+/* Tema escuro nas cores da logo: preto, vermelho e prata. */
 @theme inline {
   --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  --color-fundo: #dcdfe3; /* fundo da página */
-  --color-cartao: #eceef1; /* cartões, caixas e tabelas */
-  --color-campo: #f4f5f7; /* campos de digitar */
-  --color-vazio: #d3d7dc; /* área sem foto, cabeçalho de tabela */
+  --color-fundo: #000000; /* fundo da página */
+  --color-cartao: #0f0f11; /* cartões, caixas e tabelas */
+  --color-campo: #17171a; /* campos de digitar */
+  --color-vazio: #1f1f23; /* área sem foto, cabeçalho de tabela */
+  --color-marca: #ff2a1f;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Botão principal: vermelho da logo. */
+@utility btn-marca {
+  background-image: linear-gradient(#ff2a1f, #b00000);
+  color: #fff;
+}
+
+/* Filete prateado, como na logo. */
+@utility filete-prata {
+  background-image: linear-gradient(to right, #f4f5f7, #8d9299, #f4f5f7);
 }
 
 body {

@@ -19,7 +19,7 @@ export default async function Admin(props: PageProps<"/admin">) {
 
   return (
     <div className="space-y-4">
-      {salvo && <p className="rounded-md bg-green-50 border border-green-200 text-green-800 px-3 py-2 text-sm">Peça salva.</p>}
+      {salvo && <p className="rounded-md bg-green-950 border border-green-900 text-green-400 px-3 py-2 text-sm">Peça salva.</p>}
       <h1 className="text-xl font-bold">Peças cadastradas</h1>
       <form method="get" className="flex gap-2">
         <input
@@ -27,17 +27,17 @@ export default async function Admin(props: PageProps<"/admin">) {
           name="q"
           defaultValue={q}
           placeholder="Buscar por nome, código, montadora, modelo ou motor"
-          className="flex-1 rounded-md border border-zinc-300 px-3 py-2 text-sm"
+          className="flex-1 rounded-md border border-zinc-800 px-3 py-2 text-sm"
         />
-        <button className="rounded-md bg-zinc-900 text-white px-4 text-sm">Buscar</button>
+        <button className="rounded-md btn-marca px-4 text-sm">Buscar</button>
       </form>
 
-      {error && <p className="text-red-700 text-sm">Erro ao carregar as peças.</p>}
-      <p className="text-sm text-zinc-600">{pecas.length} peças</p>
+      {error && <p className="text-red-400 text-sm">Erro ao carregar as peças.</p>}
+      <p className="text-sm text-zinc-400">{pecas.length} peças</p>
 
-      <div className="overflow-x-auto bg-cartao rounded-xl border border-zinc-300">
+      <div className="overflow-x-auto bg-cartao rounded-xl border border-zinc-800">
         <table className="w-full text-sm">
-          <thead className="bg-vazio text-left text-zinc-600">
+          <thead className="bg-vazio text-left text-zinc-400">
             <tr>
               <th className="p-2 w-14"></th>
               <th className="p-2">Peça</th>
@@ -47,7 +47,7 @@ export default async function Admin(props: PageProps<"/admin">) {
               <th className="p-2 sticky right-0 bg-vazio"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-300">
+          <tbody className="divide-y divide-zinc-800">
             {pecas.map((p) => (
               <tr key={p.id} className={p.ativo ? "" : "opacity-50"}>
                 <td className="p-2">
@@ -59,12 +59,12 @@ export default async function Admin(props: PageProps<"/admin">) {
                   <Link href={`/admin/pecas/${p.id}`} className="font-medium hover:underline">
                     {p.nome}
                   </Link>
-                  <div className="text-xs text-zinc-500">
+                  <div className="text-xs text-zinc-400">
                     {p.codigo}
                     {!p.ativo && " · oculta"}
                   </div>
                 </td>
-                <td className="p-2 text-zinc-600">
+                <td className="p-2 text-zinc-400">
                   {resumoAplicacoes(p.aplicacoes, 3) || "-"}
                 </td>
                 <td className="p-2 text-right whitespace-nowrap">{formataPreco(p.preco) ?? "-"}</td>
@@ -78,9 +78,9 @@ export default async function Admin(props: PageProps<"/admin">) {
                       step={1}
                       defaultValue={p.estoque}
                       aria-label={`Estoque de ${p.nome}`}
-                      className="w-16 rounded border border-zinc-300 px-2 py-1"
+                      className="w-16 rounded border border-zinc-800 px-2 py-1"
                     />
-                    <button className="rounded border border-zinc-300 px-2 hover:bg-vazio" title="Salvar estoque">
+                    <button className="rounded border border-zinc-800 px-2 hover:bg-vazio" title="Salvar estoque">
                       OK
                     </button>
                   </form>
@@ -88,7 +88,7 @@ export default async function Admin(props: PageProps<"/admin">) {
                 <td className="p-2 text-right sticky right-0 bg-cartao">
                   <Link
                     href={`/admin/pecas/${p.id}`}
-                    className="inline-flex items-center gap-1 rounded-md bg-zinc-900 text-white px-3 py-1.5 text-xs font-medium hover:bg-zinc-700 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md btn-marca px-3 py-1.5 text-xs font-medium hover:brightness-110 whitespace-nowrap"
                   >
                     ✎ Editar
                   </Link>
@@ -98,7 +98,7 @@ export default async function Admin(props: PageProps<"/admin">) {
           </tbody>
         </table>
         {pecas.length === 0 && !error && (
-          <p className="text-center text-zinc-500 py-8">
+          <p className="text-center text-zinc-400 py-8">
             Nenhuma peça.{" "}
             <Link href="/admin/pecas/nova" className="underline">
               Cadastrar a primeira

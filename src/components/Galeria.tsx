@@ -8,7 +8,7 @@ export default function Galeria({ fotos, alt }: { fotos: string[]; alt: string }
 
   if (fotos.length === 0) {
     return (
-      <div className="aspect-square rounded-xl bg-vazio border border-zinc-300 grid place-items-center text-zinc-400">
+      <div className="aspect-square rounded-xl bg-vazio border border-zinc-800 grid place-items-center text-zinc-400">
         Sem foto
       </div>
     );
@@ -16,7 +16,7 @@ export default function Galeria({ fotos, alt }: { fotos: string[]; alt: string }
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-cartao border border-zinc-300">
+      <div className="relative aspect-square rounded-xl overflow-hidden bg-cartao border border-zinc-800">
         <Image src={fotos[atual]} alt={alt} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" priority />
       </div>
       {fotos.length > 1 && (
@@ -28,7 +28,7 @@ export default function Galeria({ fotos, alt }: { fotos: string[]; alt: string }
               onClick={() => setAtual(i)}
               aria-label={`Foto ${i + 1}`}
               className={`relative h-16 w-16 shrink-0 rounded-md overflow-hidden border-2 ${
-                i === atual ? "border-zinc-900" : "border-transparent"
+                i === atual ? "border-zinc-200" : "border-transparent"
               }`}
             >
               <Image src={f} alt="" fill sizes="64px" className="object-cover" />

@@ -167,7 +167,7 @@ export default function PecaForm({
     });
   }
 
-  const campo = "rounded-md border border-zinc-300 px-3 py-2";
+  const campo = "rounded-md border border-zinc-800 px-3 py-2";
 
   return (
     <div className="space-y-6">
@@ -175,7 +175,7 @@ export default function PecaForm({
         ref={formRef}
         action={acao}
         onSubmit={aoEnviar}
-        className="bg-cartao rounded-xl border border-zinc-300 p-5 grid gap-4 sm:grid-cols-2"
+        className="bg-cartao rounded-xl border border-zinc-800 p-5 grid gap-4 sm:grid-cols-2"
       >
         {peca && <input type="hidden" name="id" value={peca.id} />}
         <input ref={cadastrarRef} type="hidden" name="cadastrar_categoria" defaultValue="" />
@@ -233,14 +233,14 @@ export default function PecaForm({
         </fieldset>
         <div className="grid gap-2 text-sm sm:col-span-2">
           <span className="font-medium">Descrição</span>
-          <div className="rounded-md border border-dashed border-zinc-400 bg-vazio/50 px-3 py-2">
-            <p className="text-xs text-zinc-500 mb-1">Parte automática (vem das aplicações acima e muda sozinha):</p>
-            <p className="whitespace-pre-line text-zinc-700">
+          <div className="rounded-md border border-dashed border-zinc-700 bg-vazio/50 px-3 py-2">
+            <p className="text-xs text-zinc-400 mb-1">Parte automática (vem das aplicações acima e muda sozinha):</p>
+            <p className="whitespace-pre-line text-zinc-300">
               {textoAplicacoesDescricao(aplicacoes) || "Nenhuma aplicação preenchida."}
             </p>
           </div>
           <label className="grid gap-1">
-            <span className="text-zinc-600">Informações complementares</span>
+            <span className="text-zinc-400">Informações complementares</span>
             <textarea
             name="descricao"
             rows={4}
@@ -296,7 +296,7 @@ export default function PecaForm({
                   )}
                 </div>
                 <div className="flex justify-end text-xs">
-                  <button type="button" onClick={() => setFotos((a) => a.filter((x) => x !== f))} className="text-red-700">
+                  <button type="button" onClick={() => setFotos((a) => a.filter((x) => x !== f))} className="text-red-400">
                     Remover
                   </button>
                 </div>
@@ -305,11 +305,11 @@ export default function PecaForm({
           </div>
           {fotos.length < MAX_FOTOS && (
             <div className="flex flex-wrap gap-2">
-              <label className="rounded-md border border-dashed border-zinc-400 px-3 py-1.5 text-sm text-zinc-600 cursor-pointer hover:bg-vazio">
+              <label className="rounded-md border border-dashed border-zinc-700 px-3 py-1.5 text-sm text-zinc-400 cursor-pointer hover:bg-vazio">
                 + Tirar foto
                 <input type="file" accept="image/*" capture="environment" onChange={adicionarFotos} className="sr-only" />
               </label>
-              <label className="rounded-md border border-dashed border-zinc-400 px-3 py-1.5 text-sm text-zinc-600 cursor-pointer hover:bg-vazio">
+              <label className="rounded-md border border-dashed border-zinc-700 px-3 py-1.5 text-sm text-zinc-400 cursor-pointer hover:bg-vazio">
                 {enviando > 0 ? (tirarFundo ? `Tirando fundo ${enviando}...` : `Enviando ${enviando}...`) : "+ Adicionar fotos"}
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
               </label>
@@ -319,16 +319,16 @@ export default function PecaForm({
             <input type="checkbox" checked={tirarFundo} onChange={(e) => setTirarFundo(e.target.checked)} />
             Tirar fundo ao adicionar (fica branco; leva alguns segundos na primeira vez)
           </label>
-          {erroFoto && <p className="text-sm text-red-700">{erroFoto}</p>}
-          {peca && <p className="text-xs text-zinc-500">Foto removida só é apagada de vez quando você salvar.</p>}
+          {erroFoto && <p className="text-sm text-red-400">{erroFoto}</p>}
+          {peca && <p className="text-xs text-zinc-400">Foto removida só é apagada de vez quando você salvar.</p>}
         </div>
 
-        {estado.erro && <p className="sm:col-span-2 text-sm text-red-700">{estado.erro}</p>}
+        {estado.erro && <p className="sm:col-span-2 text-sm text-red-400">{estado.erro}</p>}
 
         <div className="sm:col-span-2 flex gap-3">
           <button
             disabled={salvando || enviando > 0}
-            className="rounded-md bg-zinc-900 text-white px-5 py-2 font-medium disabled:opacity-60"
+            className="rounded-md btn-marca px-5 py-2 font-medium disabled:opacity-60"
           >
             {salvando ? "Salvando..." : enviando > 0 ? "Aguarde as fotos..." : "Salvar"}
           </button>
@@ -337,17 +337,17 @@ export default function PecaForm({
 
       {perguntarCategoria && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="bg-cartao rounded-xl border border-zinc-300 shadow-xl p-5 w-full max-w-sm space-y-4">
+          <div className="bg-cartao rounded-xl border border-zinc-800 shadow-xl p-5 w-full max-w-sm space-y-4">
             <h2 className="font-semibold text-base">Cadastrar nova categoria?</h2>
-            <p className="text-sm text-zinc-700">
+            <p className="text-sm text-zinc-300">
               <span className="font-medium">&ldquo;{categoriaNova.trim()}&rdquo;</span> ainda não está na lista. Quer cadastrar
               como categoria nova?
             </p>
             <div className="flex justify-end gap-2 text-sm">
-              <button type="button" onClick={() => setPerguntarCategoria(false)} className="rounded-md border border-zinc-300 px-4 py-2">
+              <button type="button" onClick={() => setPerguntarCategoria(false)} className="rounded-md border border-zinc-800 px-4 py-2">
                 Cancelar
               </button>
-              <button type="button" onClick={confirmarCategoria} className="rounded-md bg-zinc-900 text-white px-4 py-2 font-medium">
+              <button type="button" onClick={confirmarCategoria} className="rounded-md btn-marca px-4 py-2 font-medium">
                 Sim, cadastrar
               </button>
             </div>
@@ -363,7 +363,7 @@ export default function PecaForm({
           }}
         >
           <input type="hidden" name="id" value={peca.id} />
-          <button className="text-sm text-red-700 underline">Excluir peça</button>
+          <button className="text-sm text-red-400 underline">Excluir peça</button>
         </form>
       )}
     </div>

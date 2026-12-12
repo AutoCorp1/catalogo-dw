@@ -102,7 +102,7 @@ export default function AplicacoesEditor({
   const todosModelos = [...new Set(Object.values(veiculos.modelosPorMontadora).flat())].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
   );
-  const campo = "rounded-md border border-zinc-300 px-2 py-1.5 text-sm w-full min-w-0";
+  const campo = "rounded-md border border-zinc-800 px-2 py-1.5 text-sm w-full min-w-0";
 
   return (
     <div className="space-y-2">
@@ -112,7 +112,7 @@ export default function AplicacoesEditor({
         value={JSON.stringify(linhas.map((l) => ({ montadora: l.montadora, modelo: l.modelo, motor: l.motor, ano_de: l.ano_de, ano_ate: l.ano_ate })))}
       />
 
-      <div className="hidden sm:grid grid-cols-[1.2fr_1.4fr_1fr_0.8fr_0.8fr_auto] gap-2 text-xs font-medium text-zinc-600 px-1">
+      <div className="hidden sm:grid grid-cols-[1.2fr_1.4fr_1fr_0.8fr_0.8fr_auto] gap-2 text-xs font-medium text-zinc-400 px-1">
         <span>Montadora *</span>
         <span>Modelo *</span>
         <span>Motor</span>
@@ -126,7 +126,7 @@ export default function AplicacoesEditor({
         return (
           <div
             key={l.chave}
-            className="grid grid-cols-2 sm:grid-cols-[1.2fr_1.4fr_1fr_0.8fr_0.8fr_auto] gap-2 items-center rounded-lg border border-zinc-300 sm:border-0 p-2 sm:p-0"
+            className="grid grid-cols-2 sm:grid-cols-[1.2fr_1.4fr_1fr_0.8fr_0.8fr_auto] gap-2 items-center rounded-lg border border-zinc-800 sm:border-0 p-2 sm:p-0"
           >
             {l.outra ? (
               <div className="relative flex gap-1 min-w-0">
@@ -149,14 +149,14 @@ export default function AplicacoesEditor({
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => muda(l.chave, { outra: false, montadora: "" })}
-                  className="shrink-0 rounded-md border border-zinc-300 px-2 text-xs text-zinc-600 hover:bg-vazio"
+                  className="shrink-0 rounded-md border border-zinc-800 px-2 text-xs text-zinc-400 hover:bg-vazio"
                   title="Voltar para a lista"
                 >
                   Lista
                 </button>
                 {parecidas(l.montadora).length > 0 && (
-                  <div className="absolute left-0 right-0 top-full z-10 mt-1 rounded-md border border-zinc-300 bg-campo shadow-md p-1">
-                    <p className="px-2 py-1 text-[11px] text-zinc-500">Já cadastrada? Clique para usar:</p>
+                  <div className="absolute left-0 right-0 top-full z-10 mt-1 rounded-md border border-zinc-800 bg-campo shadow-md p-1">
+                    <p className="px-2 py-1 text-[11px] text-zinc-400">Já cadastrada? Clique para usar:</p>
                     {parecidas(l.montadora).map((m) => (
                       <button
                         key={m}
@@ -243,7 +243,7 @@ export default function AplicacoesEditor({
             <button
               type="button"
               onClick={() => remover(l.chave)}
-              className="col-span-2 sm:col-span-1 sm:w-8 rounded-md border border-zinc-300 py-1 text-sm text-zinc-600 hover:bg-vazio"
+              className="col-span-2 sm:col-span-1 sm:w-8 rounded-md border border-zinc-800 py-1 text-sm text-zinc-400 hover:bg-vazio"
               title="Remover esta aplicação"
             >
               <span className="sm:hidden">Remover</span>
@@ -263,11 +263,11 @@ export default function AplicacoesEditor({
           type="button"
           onClick={adicionar}
           disabled={linhas.length >= MAX_APLICACOES}
-          className="rounded-md border border-zinc-400 px-3 py-1.5 text-sm font-medium hover:bg-vazio disabled:opacity-50"
+          className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-medium hover:bg-vazio disabled:opacity-50"
         >
           + Adicionar aplicação
         </button>
-        <p className="text-xs text-zinc-500">Ano vazio = sem limite (ex.: só &quot;Ano de 2015&quot; = 2015 em diante).</p>
+        <p className="text-xs text-zinc-400">Ano vazio = sem limite (ex.: só &quot;Ano de 2015&quot; = 2015 em diante).</p>
       </div>
     </div>
   );

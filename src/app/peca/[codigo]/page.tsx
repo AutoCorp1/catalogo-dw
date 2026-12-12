@@ -55,13 +55,13 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/" className="text-sm text-zinc-600 hover:text-zinc-900">
+        <Link href="/" className="text-sm text-zinc-400 hover:text-white">
           ← Voltar ao catálogo
         </Link>
         {admin && (
           <Link
             href={`/admin/pecas/${peca.id}`}
-            className="inline-flex items-center gap-1 rounded-md bg-zinc-900 text-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-700"
+            className="inline-flex items-center gap-1 rounded-md btn-marca px-3 py-1.5 text-sm font-medium hover:brightness-110"
           >
             ✎ Editar peça
           </Link>
@@ -73,28 +73,28 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
         <div className="space-y-4 min-w-0">
           <div>
             <h1 className="text-2xl font-bold leading-tight">{peca.nome}</h1>
-            <p className="text-zinc-500 mt-1">Código {peca.codigo}</p>
+            <p className="text-zinc-400 mt-1">Código {peca.codigo}</p>
           </div>
 
-          <dl className="bg-cartao rounded-xl border border-zinc-300 divide-y divide-zinc-300 text-sm">
+          <dl className="bg-cartao rounded-xl border border-zinc-800 divide-y divide-zinc-800 text-sm">
             {peca.categoria && (
               <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-zinc-500">Categoria</dt>
+                <dt className="text-zinc-400">Categoria</dt>
                 <dd className="font-medium text-right">{peca.categoria}</dd>
               </div>
             )}
             {peca.fabricante && (
               <div className="flex justify-between gap-4 px-4 py-3">
-                <dt className="text-zinc-500">Fabricante</dt>
+                <dt className="text-zinc-400">Fabricante</dt>
                 <dd className="font-medium text-right">{peca.fabricante}</dd>
               </div>
             )}
             <div className="flex justify-between gap-4 px-4 py-3">
-              <dt className="text-zinc-500">Estoque</dt>
-              <dd className={`font-medium ${peca.estoque > 0 ? "text-green-700" : ""}`}>{textoEstoque(peca.estoque)}</dd>
+              <dt className="text-zinc-400">Estoque</dt>
+              <dd className={`font-medium ${peca.estoque > 0 ? "text-green-400" : ""}`}>{textoEstoque(peca.estoque)}</dd>
             </div>
             <div className="flex justify-between gap-4 px-4 py-3">
-              <dt className="text-zinc-500">Preço</dt>
+              <dt className="text-zinc-400">Preço</dt>
               <dd className="font-semibold text-lg">{preco ?? "Consulte no WhatsApp"}</dd>
             </div>
           </dl>
@@ -113,8 +113,8 @@ export default async function PaginaPeca(props: PageProps<"/peca/[codigo]">) {
 
           {(peca.descricao || peca.aplicacoes.length > 0) && (
             <section className="space-y-1">
-              <h2 className="text-sm font-semibold text-zinc-500 uppercase tracking-wide">Descrição</h2>
-              <p className="text-zinc-700 leading-relaxed whitespace-pre-line break-words">
+              <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Descrição</h2>
+              <p className="text-zinc-300 leading-relaxed whitespace-pre-line break-words">
                 {[textoAplicacoesDescricao(peca.aplicacoes), peca.descricao].filter(Boolean).join("\n\n")}
               </p>
             </section>

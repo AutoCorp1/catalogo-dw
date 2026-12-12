@@ -73,15 +73,15 @@ export default function BotaoPdf({
       </button>
       {estado.fase !== "fechado" && (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="bg-cartao w-full max-w-sm space-y-3 rounded-xl border border-zinc-300 p-5 text-left text-zinc-900 shadow-xl">
+          <div className="bg-cartao w-full max-w-sm space-y-3 rounded-xl border border-zinc-800 p-5 text-left text-zinc-100 shadow-xl">
             {estado.fase === "gerando" && <p className="text-base">Gerando o PDF… pode levar alguns segundos.</p>}
             {estado.fase === "erro" && (
-              <p className="text-base text-red-700">Não foi possível gerar o PDF. Entre de novo e tente outra vez.</p>
+              <p className="text-base text-red-400">Não foi possível gerar o PDF. Entre de novo e tente outra vez.</p>
             )}
             {estado.fase === "pronto" && (
               <>
                 <p className="text-base font-semibold">PDF pronto</p>
-                <button type="button" onClick={() => salvar(estado.arquivo)} className={`${acao} bg-zinc-900 text-white`}>
+                <button type="button" onClick={() => salvar(estado.arquivo)} className={`${acao} btn-marca`}>
                   Salvar no aparelho
                 </button>
                 {estado.podeCompartilhar && (
@@ -89,12 +89,12 @@ export default function BotaoPdf({
                     Compartilhar (WhatsApp)
                   </button>
                 )}
-                <a href={estado.abrirEm} className={`${acao} border border-zinc-300`}>
+                <a href={estado.abrirEm} className={`${acao} border border-zinc-800`}>
                   Só abrir
                 </a>
               </>
             )}
-            <button type="button" onClick={fechar} className="block w-full py-2 text-center text-sm text-zinc-600 underline">
+            <button type="button" onClick={fechar} className="block w-full py-2 text-center text-sm text-zinc-400 underline">
               Fechar
             </button>
           </div>

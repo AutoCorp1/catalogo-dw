@@ -16,7 +16,7 @@ export default async function Conta() {
     <div className="space-y-4 max-w-md">
       <div>
         <h1 className="text-xl font-bold">Meu contato</h1>
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-zinc-400">
           Sai nos PDFs que você gerar com a conta <b className="break-all">{usuario.email}</b>. O telefone do site não muda.
         </p>
       </div>

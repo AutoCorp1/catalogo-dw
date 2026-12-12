@@ -9,11 +9,11 @@ export default async function PainelLayout({ children }: { children: React.React
 
   return (
     <div className="space-y-6">
-      <nav className="flex flex-wrap gap-2 border-b border-zinc-300 pb-3 text-sm font-medium">
-        <Link href="/admin" className="rounded-md border border-zinc-300 bg-cartao px-3 py-1.5 hover:bg-vazio">
+      <nav className="flex flex-wrap gap-2 border-b border-zinc-800 pb-3 text-sm font-medium">
+        <Link href="/admin" className="rounded-md border border-zinc-800 bg-cartao px-3 py-1.5 hover:bg-vazio">
           Peças
         </Link>
-        <Link href="/admin/funcionarios" className="rounded-md border border-zinc-300 bg-cartao px-3 py-1.5 hover:bg-vazio">
+        <Link href="/admin/funcionarios" className="rounded-md border border-zinc-800 bg-cartao px-3 py-1.5 hover:bg-vazio">
           Funcionários
         </Link>
       </nav>

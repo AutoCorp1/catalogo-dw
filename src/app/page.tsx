@@ -82,32 +82,53 @@ export default async function Home(props: PageProps<"/">) {
   };
 
   const pdfParams = paramsFiltros(filtros);
-  const select = "rounded-md border border-zinc-300 px-3 py-2 w-full min-w-0";
+  const select = "rounded-md border border-zinc-800 px-3 py-2 w-full min-w-0";
 
   return (
     <div className="space-y-6">
-      <form method="get" className="bg-cartao rounded-xl border border-zinc-300 p-4 grid gap-3 grid-cols-2 lg:grid-cols-4 lg:items-end">
-        <label className="grid gap-1 text-sm col-span-2">
-          <span className="font-medium">Buscar</span>
+      <section className="rounded-2xl border border-zinc-800 bg-[radial-gradient(ellipse_at_top,#2a0503,#000_70%)] px-5 py-8 text-center">
+        <Image src="/logo-dw-preta.jpg" alt="" width={600} height={243} priority className="mx-auto w-full max-w-xs mix-blend-screen" />
+        <h1 className="mt-4 text-2xl font-black italic uppercase tracking-tight">
+          Peças para <span className="text-marca">seu carro</span>
+        </h1>
+        <div className="filete-prata mx-auto mt-3 h-1 w-32 rounded-full" />
+        <form action="/" className="mx-auto mt-6 flex max-w-xl gap-2">
+          {Array.from(paramsFiltros({ ...filtros, q: undefined }), ([nome, valor]) => (
+            <input key={nome} type="hidden" name={nome} value={valor} />
+          ))}
           <input
+            key={filtros.q ?? ""}
             type="search"
             name="q"
+            aria-label="Buscar peça"
             defaultValue={filtros.q}
-            placeholder="Peça, código, modelo ou ano (ex.: cabeçote onix 2016)"
-            className="rounded-md border border-zinc-300 px-3 py-2"
+            placeholder="Peça, código, modelo ou ano"
+            className="min-w-0 flex-1 rounded-lg border border-zinc-700 px-4 py-3 focus:border-marca focus:outline-none"
           />
-        </label>
-        <label className="grid gap-1 text-sm">
-          <span className="font-medium">Categoria</span>
-          <select name="categoria" defaultValue={filtros.categoria ?? ""} className={select}>
-            <option value="">Todas</option>
-            {categorias.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
+          <button className="btn-marca rounded-lg px-5 font-bold uppercase italic">Buscar</button>
+        </form>
+      </section>
+
+      <nav aria-label="Categorias" className="flex flex-wrap gap-2 text-sm">
+        {[undefined, ...categorias].map((c) => {
+          const params = paramsFiltros({ ...filtros, categoria: c }).toString();
+          const ativa = filtros.categoria === c;
+          return (
+            <Link
+              key={c ?? ""}
+              href={params ? `/?${params}` : "/"}
+              aria-current={ativa ? "true" : undefined}
+              className={`rounded-full border px-4 py-1.5 ${ativa ? "btn-marca border-transparent" : "border-zinc-700 bg-cartao hover:border-marca"}`}
+            >
+              {c ?? "Todas"}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <form key={paramsFiltros(filtros).toString()} method="get" className="bg-cartao rounded-xl border border-zinc-800 p-4 grid gap-3 grid-cols-2 lg:grid-cols-4 lg:items-end">
+        {filtros.q && <input type="hidden" name="q" value={filtros.q} />}
+        {filtros.categoria && <input type="hidden" name="categoria" value={filtros.categoria} />}
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Fabricante</span>
           <select name="fabricante" defaultValue={filtros.fabricante ?? ""} className={select}>
@@ -132,11 +153,11 @@ export default async function Home(props: PageProps<"/">) {
             Só com estoque
           </label>
           <div className="flex gap-2">
-            <button className="flex-1 rounded-md bg-zinc-900 text-white px-4 py-2 text-sm font-medium hover:bg-zinc-700">
+            <button className="flex-1 rounded-md btn-marca px-4 py-2 text-sm font-medium hover:brightness-110">
               Filtrar
             </button>
             {pdfParams.size > 0 && (
-              <Link href="/" className="rounded-md border border-zinc-400 px-3 py-2 text-sm hover:bg-vazio">
+              <Link href="/" className="rounded-md border border-zinc-700 px-3 py-2 text-sm hover:bg-vazio">
                 Limpar
               </Link>
             )}
@@ -144,12 +165,12 @@ export default async function Home(props: PageProps<"/">) {
         </div>
       </form>
 
-      <div className="flex items-center justify-between text-sm text-zinc-600">
+      <div className="flex items-center justify-between text-sm text-zinc-400">
         <span>
           {total} {total === 1 ? "peça encontrada" : "peças encontradas"}
         </span>
         {funcionario && (
-          <BotaoPdf href={`/catalogo/pdf${pdfParams.size ? `?${pdfParams}` : ""}`} className="underline hover:text-zinc-900">
+          <BotaoPdf href={`/catalogo/pdf${pdfParams.size ? `?${pdfParams}` : ""}`} className="underline hover:text-white">
             PDF desta busca
           </BotaoPdf>
         )}
@@ -157,25 +178,25 @@ export default async function Home(props: PageProps<"/">) {
 
       {etiquetas.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-zinc-600">Filtrando por:</span>
+          <span className="text-zinc-400">Filtrando por:</span>
           {etiquetas.map((e) => (
             <Link
               key={e.campo}
               href={linkSem(e.campo)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-400 bg-campo px-3 py-1 hover:bg-vazio"
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-campo px-3 py-1 hover:bg-vazio"
               title="Tirar este filtro"
             >
-              {e.rotulo} <span aria-hidden className="text-zinc-500">✕</span>
+              {e.rotulo} <span aria-hidden className="text-zinc-400">✕</span>
               <span className="sr-only">tirar filtro</span>
             </Link>
           ))}
-          <Link href="/" className="text-zinc-600 underline hover:text-zinc-900">
+          <Link href="/" className="text-zinc-400 underline hover:text-white">
             Limpar tudo
           </Link>
         </div>
       )}
 
-      {error && <p className="text-red-700">Não foi possível carregar o catálogo agora. Tente de novo em instantes.</p>}
+      {error && <p className="text-red-400">Não foi possível carregar o catálogo agora. Tente de novo em instantes.</p>}
 
       {pecas.length > 0 && (
         <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
@@ -187,7 +208,7 @@ export default async function Home(props: PageProps<"/">) {
 
       {!error && total === 0 && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="rounded-xl border border-amber-800 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
             <p className="font-medium">Não encontramos peças com essas informações.</p>
             {parecidas ? (
               <p>
@@ -200,7 +221,7 @@ export default async function Home(props: PageProps<"/">) {
           </div>
           {parecidas && (
             <>
-              <h2 className="text-sm font-semibold text-zinc-600 uppercase tracking-wide">Mais parecidas</h2>
+              <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">Mais parecidas</h2>
               <ul className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {parecidas.pecas.map((p) => (
                   <Cartao key={p.id} p={p} whats={whats} base={base} admin={!!admin} />
@@ -234,42 +255,43 @@ export default async function Home(props: PageProps<"/">) {
 
 function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base: string; admin: boolean }) {
   return (
-      <li className="flex flex-col bg-cartao rounded-xl border border-zinc-300 overflow-hidden hover:shadow-md transition-shadow">
+      <li className="flex flex-col bg-cartao rounded-xl border border-zinc-800 overflow-hidden hover:border-marca transition-colors">
         <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
-          <div className="relative aspect-square bg-vazio">
+          <div className="relative aspect-square bg-white">
             {p.fotos[0] ? (
               <Image
                 src={fotoUrl(p.fotos[0], true)}
                 alt={p.nome}
                 fill
                 sizes="(max-width: 768px) 50vw, 25vw"
-                className="object-cover"
+                className="object-contain"
               />
             ) : (
               <div className="absolute inset-0 grid place-items-center text-xs text-zinc-400">Sem foto</div>
             )}
           </div>
+          <div className="filete-prata h-0.5" />
           <div className="p-3 space-y-1">
             {p.categoria && (
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500 font-medium">{p.categoria}</p>
+              <p className="text-[11px] uppercase tracking-wide text-marca font-semibold">{p.categoria}</p>
             )}
             <p className="font-medium leading-snug line-clamp-2">{p.nome}</p>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-400">
               Cód. {p.codigo}
               {p.fabricante ? ` · ${p.fabricante}` : ""}
             </p>
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
-              <span className="font-semibold">{formataPreco(p.preco) ?? "Consulte"}</span>
+              <span className="text-lg font-black">{formataPreco(p.preco) ?? "Consulte"}</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                  p.estoque > 0 ? "bg-green-100 text-green-800" : "bg-vazio text-zinc-600"
+                  p.estoque > 0 ? "bg-green-950 text-green-400" : "bg-vazio text-zinc-400"
                 }`}
               >
                 {textoEstoque(p.estoque)}
               </span>
             </div>
             {p.faltando.length > 0 && (
-              <p className="text-[11px] text-zinc-500 italic">Não menciona: {p.faltando.join(", ")}</p>
+              <p className="text-[11px] text-zinc-400 italic">Não menciona: {p.faltando.join(", ")}</p>
             )}
           </div>
         </Link>
@@ -287,7 +309,7 @@ function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base
         {!whats && (
           <Link
             href={`/peca/${encodeURIComponent(p.codigo)}`}
-            className="mx-3 mb-3 rounded-md border border-zinc-400 py-2 text-center text-xs sm:text-sm font-medium text-zinc-800 hover:bg-vazio"
+            className="btn-marca mx-3 mb-3 rounded-md py-2 text-center text-xs sm:text-sm font-bold hover:brightness-110"
           >
             Ver detalhes
           </Link>
@@ -295,7 +317,7 @@ function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base
         {admin && (
           <Link
             href={`/admin/pecas/${p.id}`}
-            className="mx-3 mb-3 -mt-1 rounded-md border border-zinc-400 py-1.5 text-center text-xs font-medium text-zinc-700 hover:bg-vazio"
+            className="mx-3 mb-3 -mt-1 rounded-md border border-zinc-700 py-1.5 text-center text-xs font-medium text-zinc-300 hover:bg-vazio"
           >
             ✎ Editar
           </Link>

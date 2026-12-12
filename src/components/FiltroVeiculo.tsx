@@ -5,7 +5,7 @@ import { listaAnos } from "@/lib/pecas";
 
 const ANOS = listaAnos();
 
-const select = "rounded-md border border-zinc-300 px-3 py-2 w-full min-w-0";
+const select = "rounded-md border border-zinc-800 px-3 py-2 w-full min-w-0";
 
 /** Montadora → Modelo (só os modelos da montadora escolhida) → Ano. */
 export default function FiltroVeiculo({

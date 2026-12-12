@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-fundo text-zinc-900">
+      <body className="min-h-full flex flex-col bg-fundo text-zinc-100">
         <header className="bg-black text-white">
           <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Link href="/" className="flex items-center">
@@ -45,7 +45,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     <>
                       <Link
                         href="/admin/pecas/nova"
-                        className="text-sm rounded-md bg-white text-zinc-900 font-semibold px-3 py-1.5 hover:bg-zinc-200"
+                        className="text-sm rounded-md btn-marca font-semibold px-3 py-1.5 hover:brightness-110"
                       >
                         + Cadastrar peça
                       </Link>
@@ -84,7 +84,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </a>
           </SoPublico>
         )}
-        <footer className="text-center text-xs text-zinc-500 py-6">DW Autopeças</footer>
+        <footer className="text-center text-xs text-zinc-400 py-6">DW Autopeças</footer>
       </body>
     </html>
   );
