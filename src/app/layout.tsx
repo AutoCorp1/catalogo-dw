@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Geist } from "next/font/google";
+import BotaoPdf from "@/components/BotaoPdf";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
 import SoPublico from "@/components/SoPublico";
 import { getUsuario } from "@/lib/supabase/server";
@@ -44,12 +45,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <div className="flex flex-wrap items-center gap-2">
               {usuario ? (
                 <>
-                  <a href="/catalogo/pdf" className={botaoTopo}>
+                  <BotaoPdf href="/catalogo/pdf" className={botaoTopo}>
                     PDF
-                  </a>
-                  <a href="/catalogo/fotos/pdf" className={botaoTopo}>
+                  </BotaoPdf>
+                  <BotaoPdf href="/catalogo/fotos/pdf" className={botaoTopo}>
                     Fotos
-                  </a>
+                  </BotaoPdf>
                   {usuario.papel === "admin" && (
                     <>
                       <Link

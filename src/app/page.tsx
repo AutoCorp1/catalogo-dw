@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import BotaoPdf from "@/components/BotaoPdf";
 import FiltroVeiculo from "@/components/FiltroVeiculo";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
 import { createClient, getAdmin, getUsuario } from "@/lib/supabase/server";
@@ -148,9 +149,9 @@ export default async function Home(props: PageProps<"/">) {
           {total} {total === 1 ? "peça encontrada" : "peças encontradas"}
         </span>
         {funcionario && (
-          <a href={`/catalogo/pdf${pdfParams.size ? `?${pdfParams}` : ""}`} className="underline hover:text-zinc-900">
+          <BotaoPdf href={`/catalogo/pdf${pdfParams.size ? `?${pdfParams}` : ""}`} className="underline hover:text-zinc-900">
             PDF desta busca
-          </a>
+          </BotaoPdf>
         )}
       </div>
 
