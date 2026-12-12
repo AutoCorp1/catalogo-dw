@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { formatarTelefone } from "@/lib/pecas";
 import { getMetadados, getUsuario } from "@/lib/supabase/server";
 import FormContato from "./FormContato";
+import FormSenha from "./FormSenha";
 
 export const metadata = { title: "Meu contato" };
 
@@ -20,6 +21,7 @@ export default async function Conta() {
         </p>
       </div>
       <FormContato nome={String(meta?.nome ?? "")} telefone={telefone ? formatarTelefone(telefone) : ""} />
+      <FormSenha />
     </div>
   );
 }
