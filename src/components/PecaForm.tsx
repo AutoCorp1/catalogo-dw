@@ -10,7 +10,7 @@ import AplicacoesEditor, { type Veiculos } from "./AplicacoesEditor";
 const MAX_FOTOS = 10;
 
 /** Reduz a imagem no navegador e devolve um JPEG. */
-async function reduzir(arquivo: File, ladoMax: number, qualidade: number): Promise<Blob> {
+async function reduzir(arquivo: Blob, ladoMax: number, qualidade: number): Promise<Blob> {
   const bitmap = await createImageBitmap(arquivo);
   const escala = Math.min(1, ladoMax / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -42,6 +42,8 @@ export default function PecaForm({
   const [aplicacoes, setAplicacoes] = useState<Aplicacao[]>(peca?.aplicacoes ?? []);
   const [enviando, setEnviando] = useState(0);
   const [erroFoto, setErroFoto] = useState<string | null>(null);
+  const [tirarFundo, setTirarFundo] = useState(false);
+  const [arrastando, setArrastando] = useState<number | null>(null);
   const [categoria, setCategoria] = useState(peca?.categoria ?? "");
   const [categoriaNova, setCategoriaNova] = useState("");
   const [perguntarCategoria, setPerguntarCategoria] = useState(false);
@@ -84,7 +86,13 @@ export default function PecaForm({
     for (const arquivo of arquivos) {
       try {
         const nome = `${crypto.randomUUID()}.jpg`;
-        const [grande, pequena] = await Promise.all([reduzir(arquivo, 1600, 0.82), reduzir(arquivo, 400, 0.75)]);
+        // Fundo removido vira branco (reduzir já pinta de branco), no mesmo padrão das outras fotos.
+        let origem: Blob = arquivo;
+        if (tirarFundo) {
+          const { removeBackground } = await import("@imgly/background-removal");
+          origem = await removeBackground(arquivo, { output: { format: "image/png" } });
+        }
+        const [grande, pequena] = await Promise.all([reduzir(origem, 1600, 0.82), reduzir(origem, 400, 0.75)]);
         const opcoes = { contentType: "image/jpeg", cacheControl: "31536000" };
         const r1 = await supabase.storage.from(BUCKET).upload(`fotos/${nome}`, grande, opcoes);
         if (r1.error) throw r1.error;
@@ -99,12 +107,13 @@ export default function PecaForm({
     }
   }
 
-  function mover(i: number, d: -1 | 1) {
+  /** Tira a foto da posição `de` e coloca na posição `para`. */
+  function moverPara(de: number, para: number) {
     setFotos((atuais) => {
+      if (de === para) return atuais;
       const novo = [...atuais];
-      const j = i + d;
-      if (j < 0 || j >= novo.length) return atuais;
-      [novo[i], novo[j]] = [novo[j], novo[i]];
+      const [item] = novo.splice(de, 1);
+      novo.splice(para, 0, item);
       return novo;
     });
   }
@@ -218,30 +227,43 @@ export default function PecaForm({
           </span>
           <div className="flex flex-wrap gap-3">
             {fotos.map((f, i) => (
-              <div key={f} className="w-28 space-y-1">
+              <div
+                key={f}
+                draggable
+                onDragStart={() => setArrastando(i)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (arrastando !== null) moverPara(arrastando, i);
+                  setArrastando(null);
+                }}
+                onDragEnd={() => setArrastando(null)}
+                className={`w-28 space-y-1 cursor-grab ${arrastando === i ? "opacity-40" : ""}`}
+              >
                 <div className="relative h-28 w-28 rounded-md overflow-hidden bg-vazio border">
-                  <Image src={fotoUrl(f, true)} alt="" fill sizes="112px" className="object-cover" />
+                  <Image src={fotoUrl(f, true)} alt="" fill sizes="112px" className="object-cover pointer-events-none" />
+                  {i === 0 && (
+                    <span className="absolute left-1 top-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[10px] text-white">Capa</span>
+                  )}
                 </div>
-                <div className="flex justify-between text-xs">
-                  <button type="button" onClick={() => mover(i, -1)} disabled={i === 0} className="px-1 disabled:opacity-30" aria-label="Mover para a esquerda">
-                    ←
-                  </button>
+                <div className="flex justify-end text-xs">
                   <button type="button" onClick={() => setFotos((a) => a.filter((x) => x !== f))} className="text-red-700">
                     Remover
-                  </button>
-                  <button type="button" onClick={() => mover(i, 1)} disabled={i === fotos.length - 1} className="px-1 disabled:opacity-30" aria-label="Mover para a direita">
-                    →
                   </button>
                 </div>
               </div>
             ))}
             {fotos.length < MAX_FOTOS && (
               <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-vazio">
-                {enviando > 0 ? `Enviando ${enviando}...` : "+ Adicionar fotos"}
+                {enviando > 0 ? (tirarFundo ? `Tirando fundo ${enviando}...` : `Enviando ${enviando}...`) : "+ Adicionar fotos"}
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
               </label>
             )}
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={tirarFundo} onChange={(e) => setTirarFundo(e.target.checked)} />
+            Tirar fundo ao adicionar (fica branco; leva alguns segundos na primeira vez)
+          </label>
           {erroFoto && <p className="text-sm text-red-700">{erroFoto}</p>}
           {peca && <p className="text-xs text-zinc-500">Foto removida só é apagada de vez quando você salvar.</p>}
         </div>
