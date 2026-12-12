@@ -87,13 +87,13 @@ export default async function Home(props: PageProps<"/">) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-zinc-800 bg-[radial-gradient(ellipse_at_top,#2a0503,#000_70%)] px-5 py-8 text-center">
-        <Image src="/logo-dw-preta.jpg" alt="" width={600} height={243} priority className="mx-auto w-full max-w-xs mix-blend-screen" />
-        <h1 className="mt-4 text-2xl font-black italic uppercase tracking-tight">
+      <section className="rounded-2xl border border-zinc-800 bg-[radial-gradient(ellipse_at_top,#2a0503,#000_70%)] px-4 py-4 sm:px-5 sm:py-8 text-center">
+        <Image src="/logo-dw-preta.jpg" alt="" width={600} height={243} priority className="mx-auto w-36 sm:w-80 mix-blend-screen" />
+        <h1 className="mt-2 sm:mt-4 text-lg sm:text-2xl font-black italic uppercase tracking-tight">
           Peças para <span className="text-marca">seu carro</span>
         </h1>
-        <div className="filete-prata mx-auto mt-3 h-1 w-32 rounded-full" />
-        <form action="/" className="mx-auto mt-6 flex max-w-xl gap-2">
+        <div className="filete-prata mx-auto mt-2 sm:mt-3 h-1 w-32 rounded-full" />
+        <form action="/" className="mx-auto mt-4 sm:mt-6 flex max-w-xl gap-2">
           {Array.from(paramsFiltros({ ...filtros, q: undefined }), ([nome, valor]) => (
             <input key={nome} type="hidden" name={nome} value={valor} />
           ))}
@@ -119,7 +119,7 @@ export default async function Home(props: PageProps<"/">) {
               key={c ?? ""}
               href={params ? `/?${params}` : "/"}
               aria-current={ativa ? "true" : undefined}
-              className={`rounded-full border px-4 py-1.5 ${ativa ? "btn-marca border-transparent" : "border-zinc-700 bg-cartao hover:border-marca"}`}
+              className={`rounded-full border px-4 py-1.5 ${ativa ? "border-marca-escura bg-marca-escura/20 text-white font-semibold" : "border-zinc-700 bg-cartao hover:border-marca-escura"}`}
             >
               {c ?? "Todas"}
             </Link>
@@ -154,7 +154,7 @@ export default async function Home(props: PageProps<"/">) {
             Só com estoque
           </label>
           <div className="flex gap-2">
-            <button className="flex-1 rounded-md btn-marca px-4 py-2 text-sm font-medium hover:brightness-110">
+            <button className="flex-1 rounded-md border border-marca-escura text-white px-4 py-2 text-sm font-medium hover:bg-marca-escura/30">
               Filtrar
             </button>
             {pdfParams.size > 0 && (
@@ -310,7 +310,7 @@ function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base
         {!whats && (
           <Link
             href={`/peca/${encodeURIComponent(p.codigo)}`}
-            className="btn-marca mx-3 mb-3 rounded-md py-2 text-center text-xs sm:text-sm font-bold hover:brightness-110"
+            className="mx-3 mb-3 rounded-md border border-marca-escura py-2 text-center text-xs sm:text-sm font-bold text-white hover:bg-marca-escura/30"
           >
             Ver detalhes
           </Link>

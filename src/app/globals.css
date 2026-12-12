@@ -7,7 +7,8 @@
   --color-cartao: #0f0f11; /* cartões, caixas e tabelas */
   --color-campo: #17171a; /* campos de digitar */
   --color-vazio: #1f1f23; /* área sem foto, cabeçalho de tabela */
-  --color-marca: #ff2a1f;
+  --color-marca: #e0313d; /* textos e detalhes em vermelho */
+  --color-marca-escura: #b60212; /* botões e contornos (mesmo dos PDFs) */
 }
 
 :root {
@@ -16,7 +17,7 @@
 
 /* Botão principal: vermelho da logo. */
 @utility btn-marca {
-  background-image: linear-gradient(#ff2a1f, #b00000);
+  background-color: #b60212;
   color: #fff;
 }
 

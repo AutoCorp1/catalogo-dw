@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <header className="bg-black text-white">
           <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Link href="/" className="flex items-center">
-              <Image src="/logo-dw-preta.jpg" alt="DW Autopeças" width={600} height={243} priority className="h-14 w-auto" />
+              <Image src="/logo-dw-preta.jpg" alt="DW Autopeças" width={600} height={243} priority className="h-11 sm:h-14 w-auto" />
             </Link>
             <div className="flex flex-wrap items-center gap-2">
               {usuario ? (
