@@ -76,7 +76,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6">{children}</main>
-        {temWhatsApp() && (
+        {temWhatsApp() && !usuario && (
           <SoPublico>
             <a
               href={linkWhatsApp(MENSAGEM_GERAL)}

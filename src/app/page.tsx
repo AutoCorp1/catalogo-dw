@@ -65,9 +65,10 @@ export default async function Home(props: PageProps<"/">) {
     ...(filtros.q ? [{ campo: "q" as keyof Filtros, rotulo: `“${filtros.q}”` }] : []),
     ...filtrosAtivos(filtros).reverse(),
   ];
-  const whats = temWhatsApp();
   const admin = await getAdmin();
   const funcionario = await getUsuario();
+  // Botão de WhatsApp no cartão só para o público; funcionário vê "Ver detalhes".
+  const whats = temWhatsApp() && !funcionario;
   const base = urlBase(await headers());
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
