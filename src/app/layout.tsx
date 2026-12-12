@@ -27,20 +27,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-fundo text-zinc-900">
-        <header className="bg-zinc-900 text-white">
+        <header className="bg-black text-white">
           <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <Link href="/" className="flex items-center gap-2.5">
-              <Image
-                src="/logo-dw.png"
-                alt="DW Autopeças"
-                width={40}
-                height={40}
-                className="h-10 w-10 rounded bg-white object-contain"
-              />
-              <span className="leading-tight">
-                <span className="block font-bold text-base tracking-tight">DW Autopeças</span>
-                <span className="block text-xs text-zinc-400">Catálogo de peças</span>
-              </span>
+            <Link href="/" className="flex items-center">
+              <Image src="/logo-dw-preta.jpg" alt="DW Autopeças" width={600} height={243} priority className="h-14 w-auto" />
             </Link>
             <div className="flex flex-wrap items-center gap-2">
               {usuario ? (

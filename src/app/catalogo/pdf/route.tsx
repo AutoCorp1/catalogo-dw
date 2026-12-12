@@ -46,7 +46,6 @@ const s = StyleSheet.create({
     paddingBottom: 8,
     marginBottom: 6,
   },
-  marca: { fontSize: 16, fontFamily: "Helvetica-Bold", color: COR.marca },
   sub: { fontSize: 8, color: COR.apoio, marginTop: 2 },
   destaque: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.marca },
   voltar: { fontSize: 8, color: COR.marca, marginTop: 3, textDecoration: "underline" },
@@ -160,11 +159,8 @@ function Topo({
   return (
     <View style={s.topo} fixed>
       <View>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          <Image src={`${origem}/logo-dw.png`} style={{ width: 36, height: 36, marginRight: 8 }} />
-          <Text style={s.marca}>DW Autopeças</Text>
-        </View>
+        {/* eslint-disable-next-line jsx-a11y/alt-text */}
+        <Image src={`${origem}/logo-dw-preta.jpg`} style={{ width: 104, height: 42, borderRadius: 4, marginBottom: 2 }} />
         <Text style={s.sub}>
           Catálogo de peças · {descricaoFiltros(filtros)} · {total} {plural(total)}
         </Text>
