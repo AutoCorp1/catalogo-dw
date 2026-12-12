@@ -15,6 +15,7 @@ import {
   type ContatoPdf,
   contatoPdf,
 } from "@/lib/pecas";
+import { COR, MarcaDagua, estiloContato, logoPdf } from "@/lib/pdfTema";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -22,35 +23,26 @@ export const maxDuration = 60;
 // Não quebrar palavras com hífen (o padrão é hifenização em inglês).
 Font.registerHyphenationCallback((palavra) => [palavra]);
 
-const COR = {
-  marca: "#1c1c1c",
-  acento: "#B60212",
-  texto: "#18181b",
-  apoio: "#52525b",
-  suave: "#71717a",
-  linha: "#e4e4e7",
-};
-
 const SEM_CATEGORIA = "Outras peças";
 const ID_INDICE = "indice";
 const idCategoria = (i: number) => `categoria-${i}`;
 
 const s = StyleSheet.create({
-  pagina: { paddingTop: 30, paddingBottom: 50, paddingHorizontal: 28, fontSize: 8.5, fontFamily: "Helvetica", color: COR.texto },
+  pagina: { paddingTop: 30, paddingBottom: 50, paddingHorizontal: 28, fontSize: 8.5, fontFamily: "Helvetica", color: COR.texto, backgroundColor: COR.fundo },
   topo: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
     borderBottomWidth: 3,
-    borderBottomColor: COR.marca,
+    borderBottomColor: COR.prata,
     paddingBottom: 8,
     marginBottom: 6,
   },
   sub: { fontSize: 8, color: COR.apoio, marginTop: 2 },
-  destaque: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.marca },
-  voltar: { fontSize: 8, color: COR.marca, marginTop: 3, textDecoration: "underline" },
+  destaque: estiloContato,
+  voltar: { fontSize: 8, color: COR.texto, marginTop: 5, textDecoration: "underline" },
   // Índice (primeira página)
-  tituloIndice: { fontSize: 14, fontFamily: "Helvetica-Bold", color: COR.marca, marginTop: 14, marginBottom: 2 },
+  tituloIndice: { fontSize: 14, fontFamily: "Helvetica-Bold", color: COR.texto, marginTop: 14, marginBottom: 2 },
   subIndice: { fontSize: 8, color: COR.apoio, marginBottom: 10 },
   linhaIndice: {
     flexDirection: "row",
@@ -61,17 +53,17 @@ const s = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: COR.linha,
   },
-  nomeIndice: { fontSize: 10, fontFamily: "Helvetica-Bold", color: COR.marca, textDecoration: "underline" },
+  nomeIndice: { fontSize: 10, fontFamily: "Helvetica-Bold", color: COR.texto, textDecoration: "underline" },
   contagemIndice: { fontSize: 8.5, color: COR.apoio },
   // Seções
   secao: { marginTop: 12 },
   secaoTitulo: {
     fontSize: 10,
     fontFamily: "Helvetica-Bold",
-    color: COR.marca,
+    color: COR.vermelhoClaro,
     paddingBottom: 3,
     borderBottomWidth: 1,
-    borderBottomColor: COR.marca,
+    borderBottomColor: COR.prata,
   },
   cabecalho: {
     flexDirection: "row",
@@ -90,7 +82,7 @@ const s = StyleSheet.create({
     borderBottomColor: COR.linha,
   },
   colFoto: { width: 40 },
-  foto: { width: 32, height: 32, objectFit: "cover", borderRadius: 2, backgroundColor: "#f4f4f5" },
+  foto: { width: 32, height: 32, objectFit: "cover", borderRadius: 2, backgroundColor: "#ffffff" },
   colPeca: { width: 132, paddingRight: 6 },
   colFab: { width: 72, paddingRight: 6 },
   colAplic: { flex: 1, paddingRight: 6, color: COR.apoio, fontSize: 7.5 },
@@ -160,7 +152,7 @@ function Topo({
     <View style={s.topo} fixed>
       <View>
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
-        <Image src={`${origem}/logo-dw-preta.jpg`} style={{ width: 104, height: 42, borderRadius: 4, marginBottom: 2 }} />
+        <Image src={logoPdf(origem)} style={{ width: 104, height: 42, marginBottom: 2 }} />
         <Text style={s.sub}>
           Catálogo de peças · {descricaoFiltros(filtros)} · {total} {plural(total)}
         </Text>
@@ -176,6 +168,27 @@ function Topo({
           <Text style={s.voltar}>Voltar ao índice</Text>
         </Link>
       </View>
+    </View>
+  );
+}
+
+function Linha({ p, origem }: { p: Peca; origem: string }) {
+  return (
+    <View style={s.linha} wrap={false}>
+      <View style={s.colFoto}>
+        {p.fotos[0] ? (
+          // eslint-disable-next-line jsx-a11y/alt-text
+          <Image src={new URL(fotoUrl(p.fotos[0], true), origem).toString()} style={s.foto} />
+        ) : null}
+      </View>
+      <View style={s.colPeca}>
+        <Text style={s.nome}>{p.nome}</Text>
+        <Text style={s.detalhe}>Cód. {p.codigo}</Text>
+      </View>
+      <Text style={s.colFab}>{p.fabricante ?? "—"}</Text>
+      <Text style={s.colAplic}>{p.aplicacoes.length ? resumoAplicacoes(p.aplicacoes, 4) : "—"}</Text>
+      <Text style={s.colDisp}>{textoEstoque(p.estoque)}</Text>
+      <Text style={s.colPreco}>{formataPreco(p.preco) ?? "Consulte"}</Text>
     </View>
   );
 }
@@ -199,6 +212,7 @@ function Catalogo({ pecas, filtros, origem, whats }: { pecas: Peca[]; filtros: F
   return (
     <Document title="Catálogo DW Autopeças" author="DW Autopeças">
       <Page size="A4" style={s.pagina}>
+        <MarcaDagua origem={origem} />
         <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} origem={origem} />
 
         <View id={ID_INDICE}>
@@ -223,38 +237,28 @@ function Catalogo({ pecas, filtros, origem, whats }: { pecas: Peca[]; filtros: F
       </Page>
 
       <Page size="A4" style={s.pagina}>
+        <MarcaDagua origem={origem} />
         <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} origem={origem} />
 
         {secoes.map((secao, i) => (
           <View key={secao.nome} id={idCategoria(i)} style={s.secao}>
-            <Text style={s.secaoTitulo} wrap={false}>
-              {secao.nome} · {secao.itens.length} {plural(secao.itens.length)}
-            </Text>
-            <View style={s.cabecalho} wrap={false}>
-              <View style={s.colFoto} />
-              <Text style={s.colPeca}>Peça</Text>
-              <Text style={s.colFab}>Fabricante</Text>
-              <Text style={s.colAplic}>Aplicação</Text>
-              <Text style={s.colDisp}>Disponibilidade</Text>
-              <Text style={s.colPreco}>Preço</Text>
-            </View>
-            {secao.itens.map((p) => (
-              <View key={p.id} style={s.linha} wrap={false}>
-                <View style={s.colFoto}>
-                  {p.fotos[0] ? (
-                    // eslint-disable-next-line jsx-a11y/alt-text
-                    <Image src={new URL(fotoUrl(p.fotos[0], true), origem).toString()} style={s.foto} />
-                  ) : null}
-                </View>
-                <View style={s.colPeca}>
-                  <Text style={s.nome}>{p.nome}</Text>
-                  <Text style={s.detalhe}>Cód. {p.codigo}</Text>
-                </View>
-                <Text style={s.colFab}>{p.fabricante ?? "—"}</Text>
-                <Text style={s.colAplic}>{p.aplicacoes.length ? resumoAplicacoes(p.aplicacoes, 4) : "—"}</Text>
-                <Text style={s.colDisp}>{textoEstoque(p.estoque)}</Text>
-                <Text style={s.colPreco}>{formataPreco(p.preco) ?? "Consulte"}</Text>
+            {/* título e primeira peça andam juntos, para o título não ficar sozinho no fim da página */}
+            <View wrap={false}>
+              <Text style={s.secaoTitulo}>
+                {secao.nome} · {secao.itens.length} {plural(secao.itens.length)}
+              </Text>
+              <View style={s.cabecalho}>
+                <View style={s.colFoto} />
+                <Text style={s.colPeca}>Peça</Text>
+                <Text style={s.colFab}>Fabricante</Text>
+                <Text style={s.colAplic}>Aplicação</Text>
+                <Text style={s.colDisp}>Disponibilidade</Text>
+                <Text style={s.colPreco}>Preço</Text>
               </View>
+              <Linha p={secao.itens[0]} origem={origem} />
+            </View>
+            {secao.itens.slice(1).map((p) => (
+              <Linha key={p.id} p={p} origem={origem} />
             ))}
           </View>
         ))}
