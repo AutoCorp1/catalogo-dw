@@ -12,6 +12,7 @@ import {
   pesquisar,
   resumoAplicacoes,
   textoEstoque,
+  type ContatoPdf,
   contatoPdf,
 } from "@/lib/pecas";
 
@@ -153,7 +154,7 @@ function Topo({
   filtros: Filtros;
   total: number;
   data: string;
-  whats: string | null;
+  whats: ContatoPdf | null;
   origem: string;
 }) {
   return (
@@ -169,7 +170,11 @@ function Topo({
         </Text>
       </View>
       <View style={{ alignItems: "flex-end" }}>
-        {whats ? <Text style={s.destaque}>WhatsApp {whats}</Text> : null}
+        {whats ? (
+          <Link src={whats.link} style={s.destaque}>
+            WhatsApp {whats.texto}
+          </Link>
+        ) : null}
         <Text style={s.sub}>Atualizado em {data}</Text>
         <Link src={`#${ID_INDICE}`} style={{ textDecoration: "none" }}>
           <Text style={s.voltar}>Voltar ao índice</Text>
@@ -191,7 +196,7 @@ function Rodape() {
   );
 }
 
-function Catalogo({ pecas, filtros, origem, whats }: { pecas: Peca[]; filtros: Filtros; origem: string; whats: string | null }) {
+function Catalogo({ pecas, filtros, origem, whats }: { pecas: Peca[]; filtros: Filtros; origem: string; whats: ContatoPdf | null }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const secoes = agruparPorCategoria(pecas);
 

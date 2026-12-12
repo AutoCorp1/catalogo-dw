@@ -8,6 +8,7 @@ import {
   listarValores,
   listarVeiculos,
   pesquisar,
+  type ContatoPdf,
   contatoPdf,
 } from "@/lib/pecas";
 
@@ -106,7 +107,7 @@ function agruparPorCategoria(pecas: Peca[]) {
     }));
 }
 
-function Topo({ total, data, whats, origem }: { total: number; data: string; whats: string | null; origem: string }) {
+function Topo({ total, data, whats, origem }: { total: number; data: string; whats: ContatoPdf | null; origem: string }) {
   return (
     <View style={s.topo} fixed>
       <View>
@@ -120,7 +121,11 @@ function Topo({ total, data, whats, origem }: { total: number; data: string; wha
         </Text>
       </View>
       <View style={{ alignItems: "flex-end" }}>
-        {whats ? <Text style={s.destaque}>WhatsApp {whats}</Text> : null}
+        {whats ? (
+          <Link src={whats.link} style={s.destaque}>
+            WhatsApp {whats.texto}
+          </Link>
+        ) : null}
         <Link src={`#${ID_INDICE}`} style={{ textDecoration: "none" }}>
           <Text style={s.voltar}>Voltar ao índice</Text>
         </Link>
@@ -138,7 +143,7 @@ function Rodape() {
   );
 }
 
-function Fotos({ pecas, origem, whats }: { pecas: Peca[]; origem: string; whats: string | null }) {
+function Fotos({ pecas, origem, whats }: { pecas: Peca[]; origem: string; whats: ContatoPdf | null }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const secoes = agruparPorCategoria(pecas);
 

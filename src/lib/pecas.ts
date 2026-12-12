@@ -189,13 +189,21 @@ export function formatarTelefone(numero: string) {
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
 }
 
+export type ContatoPdf = { texto: string; link: string };
+
 /** Contato impresso no PDF: o da conta logada; sem cadastro, o contato fixo do site. */
-export function contatoPdf(meta: Record<string, unknown> | undefined) {
-  const telefone = String(meta?.telefone ?? "").replace(/\D/g, "");
-  if (telefone.length >= 10) {
-    return [String(meta?.nome ?? "").trim(), formatarTelefone(telefone)].filter(Boolean).join(" · ");
+export function contatoPdf(meta: Record<string, unknown> | undefined): ContatoPdf | null {
+  let nome = String(meta?.nome ?? "").trim() || null;
+  let numero = String(meta?.telefone ?? "").replace(/\D/g, "");
+  if (numero.length < 10) {
+    if (!temWhatsApp()) return null;
+    nome = nomeContato();
+    numero = (process.env.NEXT_PUBLIC_WHATSAPP ?? "").replace(/\D/g, "");
   }
-  return temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
+  return {
+    texto: [nome, formatarTelefone(numero)].filter(Boolean).join(" · "),
+    link: `https://wa.me/${numero}?text=${encodeURIComponent(MENSAGEM_GERAL)}`,
+  };
 }
 
 export const MENSAGEM_GERAL = "Olá! Vim pelo catálogo de peças da DW Autopeças.";
