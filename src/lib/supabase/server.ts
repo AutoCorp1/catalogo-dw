@@ -38,6 +38,13 @@ export async function getAdmin() {
 
 export type Papel = "admin" | "pdf";
 
+/** Dados que a própria conta guardou (nome e telefone). Busca no servidor, para não vir desatualizado. */
+export async function getMetadados() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  return data.user?.user_metadata;
+}
+
 /** Usuário logado com o papel dele ('admin' edita tudo; 'pdf' só gera PDF). Null se não tiver acesso. */
 export async function getUsuario() {
   const supabase = await createClient();

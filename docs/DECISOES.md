@@ -68,6 +68,7 @@ public/exemplos/              imagens ilustrativas das peças de exemplo EX-01..
 | 11/12/2026 | Busca e filtros juntos: palavras conhecidas viram filtro (etiquetas); o resto só ordena. | Evitar "0 resultados" por causa de uma palavra a mais. |
 | 11/12/2026 | PDF só para logados; papel "só PDF" para funcionários. | Catálogo com preço não deve circular solto. |
 | 11/12/2026 | Peças de exemplo com código `EX-` e imagens em `public/exemplos`. | Fácil de achar e apagar depois. |
+| 12/12/2026 | Telefone do site é fixo (`NEXT_PUBLIC_WHATSAPP*`); o PDF usa nome e WhatsApp da conta logada (`user_metadata`, tela `/conta`). Sem cadastro, usa o do site. | Cada funcionário envia o PDF com o próprio contato. |
 | 11/12/2026 | Remover fundo da foto no navegador — **proposta, ainda não aplicada**. Ver seção abaixo. | Fotos com fundo branco e padrão, sem custo de API. |
 
 ## Proposta em análise: remover fundo no upload

@@ -180,9 +180,22 @@ export function nomeContato() {
 
 /** (64) 99949-9576 a partir de 5564999499576. */
 export function whatsappFormatado() {
-  const n = (process.env.NEXT_PUBLIC_WHATSAPP ?? "").replace(/\D/g, "");
+  return formatarTelefone(process.env.NEXT_PUBLIC_WHATSAPP ?? "");
+}
+
+export function formatarTelefone(numero: string) {
+  const n = numero.replace(/\D/g, "");
   const m = n.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
+}
+
+/** Contato impresso no PDF: o da conta logada; sem cadastro, o contato fixo do site. */
+export function contatoPdf(meta: Record<string, unknown> | undefined) {
+  const telefone = String(meta?.telefone ?? "").replace(/\D/g, "");
+  if (telefone.length >= 10) {
+    return [String(meta?.nome ?? "").trim(), formatarTelefone(telefone)].filter(Boolean).join(" · ");
+  }
+  return temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
 }
 
 export const MENSAGEM_GERAL = "Olá! Vim pelo catálogo de peças da DW Autopeças.";

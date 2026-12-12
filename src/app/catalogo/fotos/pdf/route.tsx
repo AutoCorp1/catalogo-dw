@@ -1,5 +1,5 @@
 import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { createClient, getUsuario } from "@/lib/supabase/server";
+import { createClient, getMetadados, getUsuario } from "@/lib/supabase/server";
 import {
   type Peca,
   fotoUrl,
@@ -7,10 +7,8 @@ import {
   lerFiltros,
   listarValores,
   listarVeiculos,
-  nomeContato,
   pesquisar,
-  temWhatsApp,
-  whatsappFormatado,
+  contatoPdf,
 } from "@/lib/pecas";
 
 export const dynamic = "force-dynamic";
@@ -140,9 +138,8 @@ function Rodape() {
   );
 }
 
-function Fotos({ pecas, origem }: { pecas: Peca[]; origem: string }) {
+function Fotos({ pecas, origem, whats }: { pecas: Peca[]; origem: string; whats: string | null }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  const whats = temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
   const secoes = agruparPorCategoria(pecas);
 
   return (
@@ -224,7 +221,7 @@ export async function GET(request: Request) {
 
   // Só peças com foto: sem foto não há o que mostrar neste catálogo.
   const comFoto = pecas.filter((p) => p.fotos.length > 0);
-  const pdf = await renderToBuffer(<Fotos pecas={comFoto} origem={url.origin} />);
+  const pdf = await renderToBuffer(<Fotos pecas={comFoto} origem={url.origin} whats={contatoPdf(await getMetadados())} />);
   const nome = `fotos-dw-autopecas-${new Date().toISOString().slice(0, 10)}.pdf`;
 
   return new Response(new Uint8Array(pdf), {

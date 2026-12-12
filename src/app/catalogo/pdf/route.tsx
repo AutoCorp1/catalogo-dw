@@ -1,5 +1,5 @@
 import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { createClient, getUsuario } from "@/lib/supabase/server";
+import { createClient, getMetadados, getUsuario } from "@/lib/supabase/server";
 import {
   type Filtros,
   type Peca,
@@ -10,11 +10,9 @@ import {
   listarValores,
   listarVeiculos,
   pesquisar,
-  nomeContato,
   resumoAplicacoes,
-  temWhatsApp,
   textoEstoque,
-  whatsappFormatado,
+  contatoPdf,
 } from "@/lib/pecas";
 
 export const dynamic = "force-dynamic";
@@ -193,9 +191,8 @@ function Rodape() {
   );
 }
 
-function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros; origem: string }) {
+function Catalogo({ pecas, filtros, origem, whats }: { pecas: Peca[]; filtros: Filtros; origem: string; whats: string | null }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  const whats = temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
   const secoes = agruparPorCategoria(pecas);
 
   return (
@@ -290,7 +287,7 @@ export async function GET(request: Request) {
   const { pecas, erro } = await pesquisar(supabase, filtros, { limite: 1000 });
   if (erro) return new Response("Não foi possível gerar o catálogo agora.", { status: 500 });
 
-  const pdf = await renderToBuffer(<Catalogo pecas={pecas} filtros={filtros} origem={url.origin} />);
+  const pdf = await renderToBuffer(<Catalogo pecas={pecas} filtros={filtros} origem={url.origin} whats={contatoPdf(await getMetadados())} />);
   const nome = `catalogo-dw-autopecas-${new Date().toISOString().slice(0, 10)}.pdf`;
 
   return new Response(new Uint8Array(pdf), {

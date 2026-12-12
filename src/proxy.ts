@@ -31,7 +31,8 @@ export async function proxy(request: NextRequest) {
   const restrito =
     (pathname.startsWith("/admin") && pathname !== "/admin/login") ||
     pathname.startsWith("/catalogo/pdf") ||
-    pathname.startsWith("/catalogo/fotos/pdf");
+    pathname.startsWith("/catalogo/fotos/pdf") ||
+    pathname.startsWith("/conta");
   if (!logado && restrito) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
@@ -43,5 +44,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/catalogo/pdf", "/catalogo/fotos/pdf"],
+  matcher: ["/admin/:path*", "/catalogo/pdf", "/catalogo/fotos/pdf", "/conta"],
 };
