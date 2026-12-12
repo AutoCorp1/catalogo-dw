@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import BotaoPdf from "@/components/BotaoPdf";
+import FaixaRolavel from "@/components/FaixaRolavel";
 import FiltroVeiculo from "@/components/FiltroVeiculo";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
 import { createClient, getAdmin, getUsuario } from "@/lib/supabase/server";
@@ -109,7 +110,7 @@ export default async function Home(props: PageProps<"/">) {
         </form>
       </section>
 
-      <nav aria-label="Categorias" className="flex flex-wrap gap-2 text-sm">
+      <FaixaRolavel rotulo="Categorias" selecionado={filtros.categoria}>
         {[undefined, ...categorias].map((c) => {
           const params = paramsFiltros({ ...filtros, categoria: c }).toString();
           const ativa = filtros.categoria === c;
@@ -124,7 +125,7 @@ export default async function Home(props: PageProps<"/">) {
             </Link>
           );
         })}
-      </nav>
+      </FaixaRolavel>
 
       <form key={paramsFiltros(filtros).toString()} method="get" className="bg-cartao rounded-xl border border-zinc-800 p-4 grid gap-3 grid-cols-2 lg:grid-cols-4 lg:items-end">
         {filtros.q && <input type="hidden" name="q" value={filtros.q} />}
