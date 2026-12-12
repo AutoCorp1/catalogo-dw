@@ -24,8 +24,8 @@ export const maxDuration = 60;
 Font.registerHyphenationCallback((palavra) => [palavra]);
 
 const COR = {
-  marca: "#0f172a",
-  acento: "#b45309",
+  marca: "#1c1c1c",
+  acento: "#B60212",
   texto: "#18181b",
   apoio: "#52525b",
   suave: "#71717a",
@@ -145,11 +145,27 @@ function agruparPorCategoria(pecas: Peca[]) {
 
 const plural = (n: number) => (n === 1 ? "peça" : "peças");
 
-function Topo({ filtros, total, data, whats }: { filtros: Filtros; total: number; data: string; whats: string | null }) {
+function Topo({
+  filtros,
+  total,
+  data,
+  whats,
+  origem,
+}: {
+  filtros: Filtros;
+  total: number;
+  data: string;
+  whats: string | null;
+  origem: string;
+}) {
   return (
     <View style={s.topo} fixed>
       <View>
-        <Text style={s.marca}>DW Autopeças</Text>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
+          <Image src={`${origem}/logo-dw.png`} style={{ width: 36, height: 36, marginRight: 8 }} />
+          <Text style={s.marca}>DW Autopeças</Text>
+        </View>
         <Text style={s.sub}>
           Catálogo de peças · {descricaoFiltros(filtros)} · {total} {plural(total)}
         </Text>
@@ -185,7 +201,7 @@ function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros;
   return (
     <Document title="Catálogo DW Autopeças" author="DW Autopeças">
       <Page size="A4" style={s.pagina}>
-        <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} />
+        <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} origem={origem} />
 
         <View id={ID_INDICE}>
           <Text style={s.tituloIndice}>Índice</Text>
@@ -209,7 +225,7 @@ function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros;
       </Page>
 
       <Page size="A4" style={s.pagina}>
-        <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} />
+        <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} origem={origem} />
 
         {secoes.map((secao, i) => (
           <View key={secao.nome} id={idCategoria(i)} style={s.secao}>

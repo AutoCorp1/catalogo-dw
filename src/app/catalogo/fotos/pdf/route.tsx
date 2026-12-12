@@ -20,8 +20,8 @@ export const maxDuration = 60;
 Font.registerHyphenationCallback((palavra) => [palavra]);
 
 const COR = {
-  marca: "#0f172a",
-  acento: "#b45309",
+  marca: "#1c1c1c",
+  acento: "#B60212",
   apoio: "#52525b",
   suave: "#71717a",
   linha: "#e4e4e7",
@@ -108,11 +108,15 @@ function agruparPorCategoria(pecas: Peca[]) {
     }));
 }
 
-function Topo({ total, data, whats }: { total: number; data: string; whats: string | null }) {
+function Topo({ total, data, whats, origem }: { total: number; data: string; whats: string | null; origem: string }) {
   return (
     <View style={s.topo} fixed>
       <View>
-        <Text style={s.marca}>DW Autopeças</Text>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
+          <Image src={`${origem}/logo-dw.png`} style={{ width: 36, height: 36, marginRight: 8 }} />
+          <Text style={s.marca}>DW Autopeças</Text>
+        </View>
         <Text style={s.sub}>
           Fotos das peças · {total} {plural(total)} · {data}
         </Text>
@@ -144,7 +148,7 @@ function Fotos({ pecas, origem }: { pecas: Peca[]; origem: string }) {
   return (
     <Document title="Fotos das peças · DW Autopeças" author="DW Autopeças">
       <Page size="A4" style={s.pagina}>
-        <Topo total={pecas.length} data={data} whats={whats} />
+        <Topo total={pecas.length} data={data} whats={whats} origem={origem} />
 
         <View id={ID_INDICE}>
           <Text style={s.tituloIndice}>Índice</Text>
@@ -168,7 +172,7 @@ function Fotos({ pecas, origem }: { pecas: Peca[]; origem: string }) {
       </Page>
 
       <Page size="A4" style={s.pagina}>
-        <Topo total={pecas.length} data={data} whats={whats} />
+        <Topo total={pecas.length} data={data} whats={whats} origem={origem} />
 
         {secoes.map((secao, i) => (
           <View key={secao.nome} id={idCategoria(i)} style={s.secao}>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Geist } from "next/font/google";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
@@ -28,9 +29,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <header className="bg-zinc-900 text-white">
           <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Link href="/" className="flex items-center gap-2.5">
-              <span aria-hidden className="grid h-8 w-8 place-items-center rounded-md bg-amber-600 text-sm font-bold text-white">
-                DW
-              </span>
+              <Image
+                src="/logo-dw.png"
+                alt="DW Autopeças"
+                width={40}
+                height={40}
+                className="h-10 w-10 rounded bg-white object-contain"
+              />
               <span className="leading-tight">
                 <span className="block font-bold text-base tracking-tight">DW Autopeças</span>
                 <span className="block text-xs text-zinc-400">Catálogo de peças</span>
