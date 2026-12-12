@@ -51,9 +51,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   <BotaoPdf href="/catalogo/fotos/pdf" className={botaoTopo}>
                     Fotos
                   </BotaoPdf>
-                  <Link href="/conta" className={botaoTopo}>
-                    Meu contato
-                  </Link>
                   {usuario.papel === "admin" && (
                     <>
                       <Link
@@ -67,6 +64,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                       </Link>
                     </>
                   )}
+                  <Link href="/conta" className={botaoTopo}>
+                    Meu contato
+                  </Link>
                   <form action={sair}>
                     <button className={botaoTopo}>Sair</button>
                   </form>
