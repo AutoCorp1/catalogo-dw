@@ -1,4 +1,4 @@
-import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import {
   type Filtros,
@@ -33,6 +33,8 @@ const COR = {
 };
 
 const SEM_CATEGORIA = "Outras peças";
+const ID_INDICE = "indice";
+const idCategoria = (i: number) => `categoria-${i}`;
 
 const s = StyleSheet.create({
   pagina: { paddingTop: 30, paddingBottom: 50, paddingHorizontal: 28, fontSize: 8.5, fontFamily: "Helvetica", color: COR.texto },
@@ -48,6 +50,22 @@ const s = StyleSheet.create({
   marca: { fontSize: 16, fontFamily: "Helvetica-Bold", color: COR.marca },
   sub: { fontSize: 8, color: COR.apoio, marginTop: 2 },
   destaque: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.acento },
+  voltar: { fontSize: 8, color: COR.acento, marginTop: 3, textDecoration: "underline" },
+  // Índice (primeira página)
+  tituloIndice: { fontSize: 14, fontFamily: "Helvetica-Bold", color: COR.marca, marginTop: 14, marginBottom: 2 },
+  subIndice: { fontSize: 8, color: COR.apoio, marginBottom: 10 },
+  linhaIndice: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderBottomWidth: 0.5,
+    borderBottomColor: COR.linha,
+  },
+  nomeIndice: { fontSize: 10, fontFamily: "Helvetica-Bold", color: COR.marca, textDecoration: "underline" },
+  contagemIndice: { fontSize: 8.5, color: COR.apoio },
+  // Seções
   secao: { marginTop: 12 },
   secaoTitulo: {
     fontSize: 10,
@@ -125,6 +143,40 @@ function agruparPorCategoria(pecas: Peca[]) {
     }));
 }
 
+const plural = (n: number) => (n === 1 ? "peça" : "peças");
+
+function Topo({ filtros, total, data, whats }: { filtros: Filtros; total: number; data: string; whats: string | null }) {
+  return (
+    <View style={s.topo} fixed>
+      <View>
+        <Text style={s.marca}>DW Autopeças</Text>
+        <Text style={s.sub}>
+          Catálogo de peças · {descricaoFiltros(filtros)} · {total} {plural(total)}
+        </Text>
+      </View>
+      <View style={{ alignItems: "flex-end" }}>
+        {whats ? <Text style={s.destaque}>WhatsApp {whats}</Text> : null}
+        <Text style={s.sub}>Atualizado em {data}</Text>
+        <Link src={`#${ID_INDICE}`} style={{ textDecoration: "none" }}>
+          <Text style={s.voltar}>Voltar ao índice</Text>
+        </Link>
+      </View>
+    </View>
+  );
+}
+
+function Rodape() {
+  return (
+    <View style={s.rodape} fixed>
+      <View>
+        <Text>Peças de reposição. Marcas citadas são apenas referência.</Text>
+        <Text>Preços e estoque sujeitos a alteração. Confirme pelo WhatsApp.</Text>
+      </View>
+      <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
+    </View>
+  );
+}
+
 function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros; origem: string }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const whats = temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
@@ -133,23 +185,36 @@ function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros;
   return (
     <Document title="Catálogo DW Autopeças" author="DW Autopeças">
       <Page size="A4" style={s.pagina}>
-        <View style={s.topo} fixed>
-          <View>
-            <Text style={s.marca}>DW Autopeças</Text>
-            <Text style={s.sub}>
-              Catálogo de peças · {descricaoFiltros(filtros)} · {pecas.length} {pecas.length === 1 ? "peça" : "peças"}
-            </Text>
-          </View>
-          <View style={{ alignItems: "flex-end" }}>
-            {whats ? <Text style={s.destaque}>WhatsApp {whats}</Text> : null}
-            <Text style={s.sub}>Atualizado em {data}</Text>
-          </View>
+        <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} />
+
+        <View id={ID_INDICE}>
+          <Text style={s.tituloIndice}>Índice</Text>
+          <Text style={s.subIndice}>
+            {secoes.length} {secoes.length === 1 ? "categoria" : "categorias"} · toque no nome para ir até a seção
+          </Text>
+          {secoes.map((secao, i) => (
+            <View key={secao.nome} style={s.linhaIndice} wrap={false}>
+              <Link src={`#${idCategoria(i)}`}>
+                <Text style={s.nomeIndice}>{secao.nome}</Text>
+              </Link>
+              <Text style={s.contagemIndice}>
+                {secao.itens.length} {plural(secao.itens.length)}
+              </Text>
+            </View>
+          ))}
+          {pecas.length === 0 && <Text style={{ marginTop: 20, color: COR.suave }}>Nenhuma peça encontrada com esses filtros.</Text>}
         </View>
 
-        {secoes.map((secao) => (
-          <View key={secao.nome} style={s.secao}>
+        <Rodape />
+      </Page>
+
+      <Page size="A4" style={s.pagina}>
+        <Topo filtros={filtros} total={pecas.length} data={data} whats={whats} />
+
+        {secoes.map((secao, i) => (
+          <View key={secao.nome} id={idCategoria(i)} style={s.secao}>
             <Text style={s.secaoTitulo} wrap={false}>
-              {secao.nome} · {secao.itens.length} {secao.itens.length === 1 ? "peça" : "peças"}
+              {secao.nome} · {secao.itens.length} {plural(secao.itens.length)}
             </Text>
             <View style={s.cabecalho} wrap={false}>
               <View style={s.colFoto} />
@@ -180,15 +245,7 @@ function Catalogo({ pecas, filtros, origem }: { pecas: Peca[]; filtros: Filtros;
           </View>
         ))}
 
-        {pecas.length === 0 && <Text style={{ marginTop: 20, color: COR.suave }}>Nenhuma peça encontrada com esses filtros.</Text>}
-
-        <View style={s.rodape} fixed>
-          <View>
-            <Text>Peças de reposição. Marcas citadas são apenas referência.</Text>
-            <Text>Preços e estoque sujeitos a alteração. Confirme pelo WhatsApp.</Text>
-          </View>
-          <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
-        </View>
+        <Rodape />
       </Page>
     </Document>
   );
