@@ -1,4 +1,4 @@
-import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import {
   type Peca,
@@ -27,6 +27,11 @@ const COR = {
   linha: "#e4e4e7",
 };
 
+const SEM_CATEGORIA = "Outras peças";
+const ID_INDICE = "indice";
+const idCategoria = (i: number) => `categoria-${i}`;
+const plural = (n: number) => (n === 1 ? "peça" : "peças");
+
 const s = StyleSheet.create({
   pagina: { paddingTop: 30, paddingBottom: 40, paddingHorizontal: 28, fontFamily: "Helvetica", color: "#18181b" },
   topo: {
@@ -41,6 +46,32 @@ const s = StyleSheet.create({
   marca: { fontSize: 16, fontFamily: "Helvetica-Bold", color: COR.marca },
   sub: { fontSize: 8, color: COR.apoio, marginTop: 2 },
   destaque: { fontSize: 9, fontFamily: "Helvetica-Bold", color: COR.acento },
+  voltar: { fontSize: 8, color: COR.acento, marginTop: 3, textDecoration: "underline" },
+  // Índice (primeira página)
+  tituloIndice: { fontSize: 14, fontFamily: "Helvetica-Bold", color: COR.marca, marginTop: 14, marginBottom: 2 },
+  subIndice: { fontSize: 8, color: COR.apoio, marginBottom: 10 },
+  linhaIndice: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderBottomWidth: 0.5,
+    borderBottomColor: COR.linha,
+  },
+  nomeIndice: { fontSize: 10, fontFamily: "Helvetica-Bold", color: COR.marca, textDecoration: "underline" },
+  contagemIndice: { fontSize: 8.5, color: COR.apoio },
+  // Seções
+  secao: { marginTop: 10 },
+  secaoTitulo: {
+    fontSize: 10,
+    fontFamily: "Helvetica-Bold",
+    color: COR.marca,
+    paddingBottom: 3,
+    borderBottomWidth: 1,
+    borderBottomColor: COR.marca,
+    marginBottom: 6,
+  },
   grade: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -5 },
   card: { width: "25%", padding: 5 },
   caixa: { borderWidth: 0.5, borderColor: COR.linha, borderRadius: 4, padding: 4, alignItems: "center" },
@@ -58,55 +89,107 @@ const s = StyleSheet.create({
   },
 });
 
-/** Ordena por categoria (sem categoria por último) e depois pelo nome. */
-function ordenar(pecas: Peca[]) {
-  return [...pecas].sort((a, b) => {
-    const ca = a.categoria?.trim() ?? "";
-    const cb = b.categoria?.trim() ?? "";
-    if (ca !== cb) {
-      if (!ca) return 1;
-      if (!cb) return -1;
-      return ca.localeCompare(cb, "pt-BR");
-    }
-    return a.nome.localeCompare(b.nome, "pt-BR");
-  });
+/** Agrupa por categoria (em ordem alfabética; sem categoria por último), peças por nome. */
+function agruparPorCategoria(pecas: Peca[]) {
+  const mapa = new Map<string, Peca[]>();
+  for (const p of pecas) {
+    const nome = p.categoria?.trim() || SEM_CATEGORIA;
+    mapa.set(nome, [...(mapa.get(nome) ?? []), p]);
+  }
+  return [...mapa.entries()]
+    .sort(([a], [b]) => {
+      if (a === SEM_CATEGORIA) return 1;
+      if (b === SEM_CATEGORIA) return -1;
+      return a.localeCompare(b, "pt-BR");
+    })
+    .map(([nome, itens]) => ({
+      nome,
+      itens: [...itens].sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR")),
+    }));
+}
+
+function Topo({ total, data, whats }: { total: number; data: string; whats: string | null }) {
+  return (
+    <View style={s.topo} fixed>
+      <View>
+        <Text style={s.marca}>DW Autopeças</Text>
+        <Text style={s.sub}>
+          Fotos das peças · {total} {plural(total)} · {data}
+        </Text>
+      </View>
+      <View style={{ alignItems: "flex-end" }}>
+        {whats ? <Text style={s.destaque}>WhatsApp {whats}</Text> : null}
+        <Link src={`#${ID_INDICE}`} style={{ textDecoration: "none" }}>
+          <Text style={s.voltar}>Voltar ao índice</Text>
+        </Link>
+      </View>
+    </View>
+  );
+}
+
+function Rodape() {
+  return (
+    <View style={s.rodape} fixed>
+      <Text>Consulte preço e disponibilidade pelo WhatsApp.</Text>
+      <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
+    </View>
+  );
 }
 
 function Fotos({ pecas, origem }: { pecas: Peca[]; origem: string }) {
   const data = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const whats = temWhatsApp() ? [nomeContato(), whatsappFormatado()].filter(Boolean).join(" · ") : null;
+  const secoes = agruparPorCategoria(pecas);
 
   return (
     <Document title="Fotos das peças · DW Autopeças" author="DW Autopeças">
       <Page size="A4" style={s.pagina}>
-        <View style={s.topo} fixed>
-          <View>
-            <Text style={s.marca}>DW Autopeças</Text>
-            <Text style={s.sub}>
-              Fotos das peças · {pecas.length} {pecas.length === 1 ? "peça" : "peças"} · {data}
-            </Text>
-          </View>
-          {whats ? <Text style={s.destaque}>WhatsApp {whats}</Text> : null}
-        </View>
+        <Topo total={pecas.length} data={data} whats={whats} />
 
-        <View style={s.grade}>
-          {pecas.map((p) => (
-            <View key={p.id} style={s.card} wrap={false}>
-              <View style={s.caixa}>
-                {/* eslint-disable-next-line jsx-a11y/alt-text */}
-                <Image src={new URL(fotoUrl(p.fotos[0], true), origem).toString()} style={s.foto} />
-                <Text style={s.nome}>{p.nome}</Text>
-              </View>
+        <View id={ID_INDICE}>
+          <Text style={s.tituloIndice}>Índice</Text>
+          <Text style={s.subIndice}>
+            {secoes.length} {secoes.length === 1 ? "categoria" : "categorias"} · toque no nome para ir até a seção
+          </Text>
+          {secoes.map((secao, i) => (
+            <View key={secao.nome} style={s.linhaIndice} wrap={false}>
+              <Link src={`#${idCategoria(i)}`}>
+                <Text style={s.nomeIndice}>{secao.nome}</Text>
+              </Link>
+              <Text style={s.contagemIndice}>
+                {secao.itens.length} {plural(secao.itens.length)}
+              </Text>
             </View>
           ))}
+          {pecas.length === 0 && <Text style={{ marginTop: 20, color: COR.suave }}>Nenhuma peça com foto com esses filtros.</Text>}
         </View>
 
-        {pecas.length === 0 && <Text style={{ marginTop: 20, color: COR.suave }}>Nenhuma peça com foto com esses filtros.</Text>}
+        <Rodape />
+      </Page>
 
-        <View style={s.rodape} fixed>
-          <Text>Consulte preço e disponibilidade pelo WhatsApp.</Text>
-          <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
-        </View>
+      <Page size="A4" style={s.pagina}>
+        <Topo total={pecas.length} data={data} whats={whats} />
+
+        {secoes.map((secao, i) => (
+          <View key={secao.nome} id={idCategoria(i)} style={s.secao}>
+            <Text style={s.secaoTitulo} wrap={false}>
+              {secao.nome} · {secao.itens.length} {plural(secao.itens.length)}
+            </Text>
+            <View style={s.grade}>
+              {secao.itens.map((p) => (
+                <View key={p.id} style={s.card} wrap={false}>
+                  <View style={s.caixa}>
+                    {/* eslint-disable-next-line jsx-a11y/alt-text */}
+                    <Image src={new URL(fotoUrl(p.fotos[0], true), origem).toString()} style={s.foto} />
+                    <Text style={s.nome}>{p.nome}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
+
+        <Rodape />
       </Page>
     </Document>
   );
@@ -136,7 +219,7 @@ export async function GET(request: Request) {
   if (erro) return new Response("Não foi possível gerar o catálogo agora.", { status: 500 });
 
   // Só peças com foto: sem foto não há o que mostrar neste catálogo.
-  const comFoto = ordenar(pecas.filter((p) => p.fotos.length > 0));
+  const comFoto = pecas.filter((p) => p.fotos.length > 0);
   const pdf = await renderToBuffer(<Fotos pecas={comFoto} origem={url.origin} />);
   const nome = `fotos-dw-autopecas-${new Date().toISOString().slice(0, 10)}.pdf`;
 
