@@ -302,19 +302,19 @@ export default function PecaForm({
                 </div>
               </div>
             ))}
-            {fotos.length < MAX_FOTOS && (
-              <>
-                <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-vazio">
-                  {enviando > 0 ? (tirarFundo ? `Tirando fundo ${enviando}...` : `Enviando ${enviando}...`) : "+ Adicionar fotos"}
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
-                </label>
-                <label className="h-28 w-28 rounded-md border-2 border-dashed border-zinc-300 grid place-items-center text-center text-xs text-zinc-500 cursor-pointer hover:bg-vazio">
-                  + Tirar foto
-                  <input type="file" accept="image/*" capture="environment" onChange={adicionarFotos} className="sr-only" />
-                </label>
-              </>
-            )}
           </div>
+          {fotos.length < MAX_FOTOS && (
+            <div className="flex flex-wrap gap-2">
+              <label className="rounded-md border border-dashed border-zinc-400 px-3 py-1.5 text-sm text-zinc-600 cursor-pointer hover:bg-vazio">
+                + Tirar foto
+                <input type="file" accept="image/*" capture="environment" onChange={adicionarFotos} className="sr-only" />
+              </label>
+              <label className="rounded-md border border-dashed border-zinc-400 px-3 py-1.5 text-sm text-zinc-600 cursor-pointer hover:bg-vazio">
+                {enviando > 0 ? (tirarFundo ? `Tirando fundo ${enviando}...` : `Enviando ${enviando}...`) : "+ Adicionar fotos"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
+              </label>
+            </div>
+          )}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={tirarFundo} onChange={(e) => setTirarFundo(e.target.checked)} />
             Tirar fundo ao adicionar (fica branco; leva alguns segundos na primeira vez)
