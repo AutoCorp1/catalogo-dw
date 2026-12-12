@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-type Estado = { fase: "fechado" | "gerando" | "erro" } | { fase: "pronto"; arquivo: File; podeCompartilhar: boolean };
+type Estado = { fase: "fechado" | "gerando" | "erro" } | { fase: "pronto"; arquivo: File; podeCompartilhar: boolean; abrirEm: string };
 
 /**
  * Botão que gera o PDF e mostra "Salvar" e "Compartilhar" no próprio site
@@ -32,7 +32,9 @@ export default function BotaoPdf({
       const nome = resposta.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "catalogo.pdf";
       const arquivo = new File([await resposta.blob()], nome, { type: "application/pdf" });
       if (controle.signal.aborted) return;
-      setEstado({ fase: "pronto", arquivo, podeCompartilhar: navigator.canShare?.({ files: [arquivo] }) ?? false });
+      // Endereço único: alguns celulares reaproveitam o PDF antigo do mesmo link.
+      const abrirEm = `${href}${href.includes("?") ? "&" : "?"}v=${Date.now()}`;
+      setEstado({ fase: "pronto", arquivo, abrirEm, podeCompartilhar: navigator.canShare?.({ files: [arquivo] }) ?? false });
     } catch {
       if (!controle.signal.aborted) setEstado({ fase: "erro" });
     }
@@ -87,7 +89,7 @@ export default function BotaoPdf({
                     Compartilhar (WhatsApp)
                   </button>
                 )}
-                <a href={href} className={`${acao} border border-zinc-300`}>
+                <a href={estado.abrirEm} className={`${acao} border border-zinc-300`}>
                   Só abrir
                 </a>
               </>
