@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useActionState, useRef, useState } from "react";
 import { excluirPeca, salvarPeca } from "@/app/admin/actions";
 import { type Aplicacao, BUCKET, type Peca, fotoUrl, normaliza, textoAplicacoesDescricao } from "@/lib/pecas";
+import { removerFundo } from "@/lib/recorte/removerFundo";
 import { createClient } from "@/lib/supabase/client";
 import AplicacoesEditor, { type Veiculos } from "./AplicacoesEditor";
 
@@ -137,8 +138,7 @@ export default function PecaForm({
         // Fundo removido vira branco (reduzir já pinta de branco), no mesmo padrão das outras fotos.
         let origem: Blob = arquivo;
         if (tirarFundo) {
-          const { removeBackground } = await import("@imgly/background-removal");
-          const semFundo = await removeBackground(arquivo, { output: { format: "image/png" } });
+          const semFundo = await removerFundo(arquivo);
           origem = await centralizarPeca(semFundo);
         }
         const [grande, pequena] = await Promise.all([reduzir(origem, 1600, 0.82), reduzir(origem, 400, 0.75)]);
@@ -317,7 +317,7 @@ export default function PecaForm({
           )}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={tirarFundo} onChange={(e) => setTirarFundo(e.target.checked)} />
-            Tirar fundo ao adicionar (fica branco; leva alguns segundos na primeira vez)
+            Tirar fundo ao adicionar (fica branco; na primeira vez baixa 85 MB, use o Wi-Fi)
           </label>
           {erroFoto && <p className="text-sm text-red-400">{erroFoto}</p>}
           {peca && <p className="text-xs text-zinc-400">Foto removida só é apagada de vez quando você salvar.</p>}
