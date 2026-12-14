@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# exemplos de visual para aprovacao; ficam so no PC
+docs/propostas/exemplo*
