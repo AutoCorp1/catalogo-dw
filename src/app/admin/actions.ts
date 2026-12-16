@@ -119,13 +119,27 @@ function todasVersoes(caminhos: string[]) {
   return caminhos.flatMap((c) => [c, c.replace(/^fotos\//, "thumbs/")]);
 }
 
+/** Mantém a largura dos códigos que já existem (01…20 → 21; 001…099 → 100). */
+const formataCodigo = (n: number, largura: number) => String(n).padStart(largura, "0");
+
+/** Próximo código numérico: maior código só de dígitos + 1. Códigos com letras (ex.: EX-03) são ignorados. */
+async function proximoCodigo(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.from("pecas").select("codigo").filter("codigo", "match", "^[0-9]+$").limit(1000);
+  const codigos = (data ?? []).map((p) => p.codigo as string);
+  const maior = codigos.reduce((m, c) => Math.max(m, Number(c)), 0);
+  const largura = Math.max(2, ...codigos.map((c) => c.length));
+  return { numero: maior + 1, largura };
+}
+
 export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado> {
   if (!(await getAdmin())) return { erro: "Sessão expirada. Entre de novo." };
 
   const id = textoOuNull(formData.get("id"));
   const nome = textoOuNull(formData.get("nome"));
-  const codigo = textoOuNull(formData.get("codigo"));
-  if (!nome || !codigo) return { erro: "Nome e código são obrigatórios." };
+  let codigo = textoOuNull(formData.get("codigo"));
+  // Peça nova sem código: ele é gerado sozinho (próximo número da sequência).
+  if (!nome || (!codigo && id)) return { erro: "Nome e código são obrigatórios." };
+  if (!nome) return { erro: "O nome é obrigatório." };
 
   const precoTexto = String(formData.get("preco") ?? "").trim().replace(/\./g, "").replace(",", ".");
   const preco = precoTexto ? Number(precoTexto) : null;
@@ -162,9 +176,22 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
     const { error } = await supabase.from("pecas").update(dados).eq("id", id);
     if (error) return { erro: error.code === "23505" ? "Já existe uma peça com esse código." : "Não foi possível salvar." };
   } else {
-    const { data, error } = await supabase.from("pecas").insert(dados).select("id").single();
-    if (error) return { erro: error.code === "23505" ? "Já existe uma peça com esse código." : "Não foi possível salvar." };
-    pecaId = data.id;
+    const automatico = !codigo;
+    const inicio = automatico ? await proximoCodigo(supabase) : { numero: 0, largura: 2 };
+    const { largura } = inicio;
+    let numero = inicio.numero;
+    if (automatico) codigo = formataCodigo(numero, largura);
+    // Código digitado que já existe é erro; o automático tenta o número seguinte (duas pessoas cadastrando ao mesmo tempo).
+    for (let tentativa = 0; ; tentativa++) {
+      const { data, error } = await supabase.from("pecas").insert({ ...dados, codigo }).select("id").single();
+      if (!error) {
+        pecaId = data.id;
+        break;
+      }
+      if (error.code !== "23505") return { erro: "Não foi possível salvar." };
+      if (!automatico || tentativa >= 5) return { erro: "Já existe uma peça com esse código." };
+      codigo = formataCodigo(++numero, largura);
+    }
   }
 
   // Aplicações: troca a lista inteira pela que veio do formulário.

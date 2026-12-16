@@ -186,8 +186,14 @@ export default function PecaForm({
           <input name="nome" required defaultValue={peca?.nome} placeholder="Ex.: Porta dianteira esquerda" className={campo} />
         </label>
         <label className="grid gap-1 text-sm">
-          <span className="font-medium">Código *</span>
-          <input name="codigo" required defaultValue={peca?.codigo} className={campo} />
+          <span className="font-medium">Código{peca ? " *" : ""}</span>
+          <input
+            name="codigo"
+            required={!!peca}
+            defaultValue={peca?.codigo}
+            placeholder={peca ? undefined : "Automático (deixe vazio)"}
+            className={campo}
+          />
         </label>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Categoria</span>
