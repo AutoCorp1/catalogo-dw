@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import BotaoPdf from "@/components/BotaoPdf";
 import FaixaRolavel from "@/components/FaixaRolavel";
 import FiltroVeiculo from "@/components/FiltroVeiculo";
+import FotosCartao from "@/components/FotosCartao";
 import IconeWhatsApp from "@/components/IconeWhatsApp";
 import { createClient, getAdmin, getUsuario } from "@/lib/supabase/server";
 import {
@@ -14,7 +15,6 @@ import {
   buscarParecidas,
   filtrosAtivos,
   formataPreco,
-  fotoUrl,
   interpretarBusca,
   lerFiltros,
   linkWhatsApp,
@@ -257,20 +257,8 @@ export default async function Home(props: PageProps<"/">) {
 function Cartao({ p, whats, base, admin }: { p: PecaAchada; whats: boolean; base: string; admin: boolean }) {
   return (
       <li className="flex flex-col bg-cartao rounded-xl border border-zinc-800 overflow-hidden hover:border-marca transition-colors">
+        <FotosCartao fotos={p.fotos} nome={p.nome} href={`/peca/${encodeURIComponent(p.codigo)}`} />
         <Link href={`/peca/${encodeURIComponent(p.codigo)}`} className="block flex-1">
-          <div className="relative aspect-square bg-white">
-            {p.fotos[0] ? (
-              <Image
-                src={fotoUrl(p.fotos[0], true)}
-                alt={p.nome}
-                fill
-                sizes="(max-width: 768px) 50vw, 25vw"
-                className="object-contain"
-              />
-            ) : (
-              <div className="absolute inset-0 grid place-items-center text-xs text-zinc-400">Sem foto</div>
-            )}
-          </div>
           <div className="filete-prata h-0.5" />
           <div className="p-3 space-y-1">
             {p.categoria && (
