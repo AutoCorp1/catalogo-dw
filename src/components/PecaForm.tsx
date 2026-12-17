@@ -194,16 +194,13 @@ export default function PecaForm({
           <span className="font-medium">Nome da peça *</span>
           <input name="nome" required defaultValue={peca?.nome} placeholder="Ex.: Porta dianteira esquerda" className={campo} />
         </label>
-        <label className="grid gap-1 text-sm">
-          <span className="font-medium">Código{peca ? " *" : ""}</span>
-          <input
-            name="codigo"
-            required={!!peca}
-            defaultValue={peca?.codigo}
-            placeholder={peca ? undefined : "Automático (deixe vazio)"}
-            className={campo}
-          />
-        </label>
+        {/* Peça nova não pede código: ele é gerado ao salvar. */}
+        {peca && (
+          <label className="grid gap-1 text-sm">
+            <span className="font-medium">Código *</span>
+            <input name="codigo" required defaultValue={peca.codigo} className={campo} />
+          </label>
+        )}
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Categoria</span>
           <select name="categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} className={campo}>
@@ -242,30 +239,6 @@ export default function PecaForm({
             ))}
           </datalist>
         </label>
-        <fieldset className="sm:col-span-2 grid gap-2">
-          <legend className="text-sm font-medium mb-1">Aplicações (em quais veículos a peça serve)</legend>
-          <AplicacoesEditor iniciais={peca?.aplicacoes ?? []} veiculos={veiculos} onChange={setAplicacoes} />
-        </fieldset>
-        <div className="grid gap-2 text-sm sm:col-span-2">
-          <span className="font-medium">Descrição</span>
-          <div className="rounded-md border border-dashed border-zinc-700 bg-vazio/50 px-3 py-2">
-            <p className="text-xs text-zinc-400 mb-1">Parte automática (vem das aplicações acima e muda sozinha):</p>
-            <p className="whitespace-pre-line text-zinc-300">
-              {textoAplicacoesDescricao(aplicacoes) || "Nenhuma aplicação preenchida."}
-            </p>
-          </div>
-          <label className="grid gap-1">
-            <span className="text-zinc-400">Informações complementares</span>
-            <textarea
-            name="descricao"
-            rows={4}
-            maxLength={2000}
-            defaultValue={peca?.descricao ?? ""}
-            placeholder="Ex.: Cabeçote completo com válvulas, revisado, sem trincas."
-            className={campo}
-            />
-          </label>
-        </div>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Preço (R$)</span>
           <input
@@ -280,11 +253,6 @@ export default function PecaForm({
           <span className="font-medium">Estoque</span>
           <input name="estoque" type="number" min={0} step={1} defaultValue={peca?.estoque ?? 0} className={campo} />
         </label>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input type="checkbox" name="ativo" defaultChecked={peca?.ativo ?? true} />
-          Mostrar no catálogo
-        </label>
-
         <div className="sm:col-span-2 space-y-2">
           <span className="text-sm font-medium">
             Fotos ({fotos.length}/{MAX_FOTOS}) · a primeira é a capa
@@ -348,7 +316,35 @@ export default function PecaForm({
           {erroFoto && <p className="text-sm text-red-400">{erroFoto}</p>}
           {peca && <p className="text-xs text-zinc-400">Foto removida só é apagada de vez quando você salvar.</p>}
         </div>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="ativo" defaultChecked={peca?.ativo ?? true} />
+          Mostrar no catálogo
+        </label>
 
+        <fieldset className="sm:col-span-2 grid gap-2">
+          <legend className="text-sm font-medium mb-1">Aplicações (em quais veículos a peça serve)</legend>
+          <AplicacoesEditor iniciais={peca?.aplicacoes ?? []} veiculos={veiculos} onChange={setAplicacoes} />
+        </fieldset>
+        <div className="grid gap-2 text-sm sm:col-span-2">
+          <span className="font-medium">Descrição</span>
+          <div className="rounded-md border border-dashed border-zinc-700 bg-vazio/50 px-3 py-2">
+            <p className="text-xs text-zinc-400 mb-1">Parte automática (vem das aplicações acima e muda sozinha):</p>
+            <p className="whitespace-pre-line text-zinc-300">
+              {textoAplicacoesDescricao(aplicacoes) || "Nenhuma aplicação preenchida."}
+            </p>
+          </div>
+          <label className="grid gap-1">
+            <span className="text-zinc-400">Informações complementares</span>
+            <textarea
+            name="descricao"
+            rows={4}
+            maxLength={2000}
+            defaultValue={peca?.descricao ?? ""}
+            placeholder="Ex.: Cabeçote completo com válvulas, revisado, sem trincas."
+            className={campo}
+            />
+          </label>
+        </div>
         {estado.erro && <p className="sm:col-span-2 text-sm text-red-400">{estado.erro}</p>}
 
         <div className="sm:col-span-2 flex gap-3">
