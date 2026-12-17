@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useActionState, useRef, useState } from "react";
 import { excluirPeca, salvarPeca } from "@/app/admin/actions";
 import { type Aplicacao, BUCKET, type Peca, fotoUrl, normaliza, textoAplicacoesDescricao } from "@/lib/pecas";
-import { removerFundo } from "@/lib/recorte/removerFundo";
 import { createClient } from "@/lib/supabase/client";
 import AplicacoesEditor, { type Veiculos } from "./AplicacoesEditor";
 
@@ -91,7 +90,7 @@ export default function PecaForm({
   const [aplicacoes, setAplicacoes] = useState<Aplicacao[]>(peca?.aplicacoes ?? []);
   const [enviando, setEnviando] = useState(0);
   const [erroFoto, setErroFoto] = useState<string | null>(null);
-  const [tirarFundo, setTirarFundo] = useState(false);
+  const [tirarFundo, setTirarFundo] = useState(true);
   const [arrastando, setArrastando] = useState<number | null>(null);
   const [categoria, setCategoria] = useState(peca?.categoria ?? "");
   const [categoriaNova, setCategoriaNova] = useState("");
@@ -138,7 +137,8 @@ export default function PecaForm({
         // Fundo removido vira branco (reduzir já pinta de branco), no mesmo padrão das outras fotos.
         let origem: Blob = arquivo;
         if (tirarFundo) {
-          const semFundo = await removerFundo(arquivo);
+          const { removeBackground } = await import("@imgly/background-removal");
+          const semFundo = await removeBackground(arquivo, { output: { format: "image/png" } });
           origem = await centralizarPeca(semFundo);
         }
         const [grande, pequena] = await Promise.all([reduzir(origem, 1600, 0.82), reduzir(origem, 400, 0.75)]);
@@ -323,7 +323,7 @@ export default function PecaForm({
           )}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={tirarFundo} onChange={(e) => setTirarFundo(e.target.checked)} />
-            Tirar fundo ao adicionar (fica branco; na primeira vez baixa 85 MB, use o Wi-Fi)
+            Tirar fundo ao adicionar (fica branco; leva alguns segundos na primeira vez)
           </label>
           {erroFoto && <p className="text-sm text-red-400">{erroFoto}</p>}
           {peca && <p className="text-xs text-zinc-400">Foto removida só é apagada de vez quando você salvar.</p>}

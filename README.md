@@ -46,3 +46,7 @@ Ao mudar uma variável `NEXT_PUBLIC_*` na Vercel, publique de novo para ela vale
 npm install
 npm run dev
 ```
+
+## Licença
+
+Código sob AGPL-3.0 (ver `LICENSE.md`). O nome, a logo e as fotos da DW Autopeças não fazem parte da licença e não podem ser usados sem autorização.

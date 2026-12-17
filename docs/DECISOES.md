@@ -81,4 +81,4 @@ Decidido até agora:
 - **Formato final JPEG com fundo branco**, quadrado 1000×1000 (e miniatura 400×400). WebP/PNG transparente ficaram de fora porque o gerador de PDF não lê WebP e o fundo transparente fica estranho no cartão cinza.
 - O passo de remover fundo é **opcional por foto** (botão "Usar original"), porque peça usada com fundo de bancada às vezes fica melhor sem recorte.
 
-Licença (2026-12-14): `@imgly/background-removal` é AGPL-3.0 e saiu. Entram o modelo `ormbg` (Apache-2.0), baixado do Hugging Face numa revisão fixa (85 MB, guardado no navegador), e o `onnxruntime-web` (MIT). Código em `src/lib/recorte/`. O `docs/propostas/remover-fundo.diff` é a proposta antiga, com a biblioteca anterior.
+Licença (17/12/2026): o recorte usa `@imgly/background-removal` (AGPL-3.0), que ficou melhor que o modelo `ormbg` testado no lugar. Para cumprir a licença, o código do site é aberto sob AGPL-3.0 (`LICENSE.md`, link no rodapé, repositório público). Nome e logo da DW não fazem parte da licença.

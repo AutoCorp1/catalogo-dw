@@ -84,7 +84,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </a>
           </SoPublico>
         )}
-        <footer className="text-center text-xs text-zinc-400 py-6">DW Autopeças</footer>
+        <footer className="text-center text-xs text-zinc-400 py-6">
+          DW Autopeças ·{" "}
+          {/* A licença AGPL exige oferecer o código a quem usa o site. */}
+          <a href="https://github.com/AutoCorp1/catalogo-dw" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
+            Código-fonte (AGPL-3.0)
+          </a>
+        </footer>
       </body>
     </html>
   );
