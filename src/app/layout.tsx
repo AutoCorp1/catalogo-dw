@@ -19,6 +19,8 @@ const geistSans = Geist({
 export const metadata: Metadata = {
   title: { default: "Catálogo de Peças | DW Autopeças", template: "%s | DW Autopeças" },
   description: "Catálogo de peças da DW Autopeças. Busque pela peça, código ou modelo e chame no WhatsApp.",
+  // Comprova ao Google Search Console que o site é nosso; não remover.
+  verification: { google: "oEzWqov5wx_YU3OBN2JJWg2ZmBPXEJiVZKl97_NCThA" },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
