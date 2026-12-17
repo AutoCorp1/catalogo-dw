@@ -164,7 +164,7 @@ export async function salvarPeca(_: Estado, formData: FormData): Promise<Estado>
     preco,
     estoque,
     fotos,
-    ativo: formData.get("ativo") === "on",
+    ativo: true, // toda peça salva vai para o catálogo
   };
 
   let fotosRemovidas: string[] = [];

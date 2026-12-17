@@ -316,10 +316,6 @@ export default function PecaForm({
           {erroFoto && <p className="text-sm text-red-400">{erroFoto}</p>}
           {peca && <p className="text-xs text-zinc-400">Foto removida só é apagada de vez quando você salvar.</p>}
         </div>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input type="checkbox" name="ativo" defaultChecked={peca?.ativo ?? true} />
-          Mostrar no catálogo
-        </label>
 
         <fieldset className="sm:col-span-2 grid gap-2">
           <legend className="text-sm font-medium mb-1">Aplicações (em quais veículos a peça serve)</legend>
