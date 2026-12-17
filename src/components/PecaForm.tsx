@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { excluirPeca, salvarPeca } from "@/app/admin/actions";
 import { type Aplicacao, BUCKET, type Peca, fotoUrl, normaliza, textoAplicacoesDescricao } from "@/lib/pecas";
 import { createClient } from "@/lib/supabase/client";
@@ -90,6 +90,14 @@ export default function PecaForm({
   const [aplicacoes, setAplicacoes] = useState<Aplicacao[]>(peca?.aplicacoes ?? []);
   const [enviando, setEnviando] = useState(0);
   const [erroFoto, setErroFoto] = useState<string | null>(null);
+  const [vendo, setVendo] = useState<string | null>(null); // foto aberta em tamanho grande
+  const [segundos, setSegundos] = useState(0); // tempo gasto na foto atual
+  const ocupado = enviando > 0;
+  useEffect(() => {
+    if (!ocupado) return;
+    const relogio = setInterval(() => setSegundos((n) => n + 1), 1000);
+    return () => clearInterval(relogio);
+  }, [ocupado]);
   const [tirarFundo, setTirarFundo] = useState(true);
   const [arrastando, setArrastando] = useState<number | null>(null);
   const [categoria, setCategoria] = useState(peca?.categoria ?? "");
@@ -132,6 +140,7 @@ export default function PecaForm({
     const supabase = createClient();
 
     for (const arquivo of arquivos) {
+      setSegundos(0);
       try {
         const nome = `${crypto.randomUUID()}.jpg`;
         // Fundo removido vira branco (reduzir já pinta de branco), no mesmo padrão das outras fotos.
@@ -295,12 +304,17 @@ export default function PecaForm({
                 onDragEnd={() => setArrastando(null)}
                 className={`w-28 space-y-1 cursor-grab ${arrastando === i ? "opacity-40" : ""}`}
               >
-                <div className="relative h-28 w-28 rounded-md overflow-hidden bg-vazio border">
+                <button
+                  type="button"
+                  onClick={() => setVendo(f)}
+                  aria-label={`Ver foto ${i + 1} em tamanho grande`}
+                  className="relative block h-28 w-28 rounded-md overflow-hidden bg-vazio border cursor-zoom-in"
+                >
                   <Image src={fotoUrl(f, true)} alt="" fill sizes="112px" className="object-cover pointer-events-none" />
                   {i === 0 && (
                     <span className="absolute left-1 top-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[10px] text-white">Capa</span>
                   )}
-                </div>
+                </button>
                 <div className="flex justify-end text-xs">
                   <button type="button" onClick={() => setFotos((a) => a.filter((x) => x !== f))} className="text-red-400">
                     Remover
@@ -316,10 +330,16 @@ export default function PecaForm({
                 <input type="file" accept="image/*" capture="environment" onChange={adicionarFotos} className="sr-only" />
               </label>
               <label className="rounded-md border border-dashed border-zinc-700 px-3 py-1.5 text-sm text-zinc-400 cursor-pointer hover:bg-vazio">
-                {enviando > 0 ? (tirarFundo ? `Tirando fundo ${enviando}...` : `Enviando ${enviando}...`) : "+ Adicionar fotos"}
+                + Adicionar fotos
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={adicionarFotos} className="sr-only" />
               </label>
             </div>
+          )}
+          {ocupado && (
+            <p role="status" className="text-sm font-medium">
+              {tirarFundo ? "Tirando o fundo" : "Enviando"}... <span className="tabular-nums">{segundos}s</span>
+              {enviando > 1 && <span className="text-zinc-400"> · faltam {enviando} fotos</span>}
+            </p>
           )}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={tirarFundo} onChange={(e) => setTirarFundo(e.target.checked)} />
@@ -340,6 +360,23 @@ export default function PecaForm({
           </button>
         </div>
       </form>
+
+      {vendo && (
+        <dialog
+          ref={(d) => {
+            if (d && !d.open) d.showModal(); // fecha com Esc e fica no meio da tela
+          }}
+          onClose={() => setVendo(null)}
+          onClick={() => setVendo(null)}
+          className="m-auto max-h-[92vh] w-[min(92vw,40rem)] rounded-xl border border-zinc-700 bg-cartao p-3 text-zinc-100 backdrop:bg-black/80"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={fotoUrl(vendo)} alt="Foto da peça" className="mx-auto max-h-[75vh] w-full rounded-md bg-white object-contain" />
+          <button type="button" autoFocus className="btn-marca mt-3 w-full rounded-md py-2 font-medium">
+            Fechar
+          </button>
+        </dialog>
+      )}
 
       {perguntarCategoria && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true">
